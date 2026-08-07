@@ -4,6 +4,8 @@ Drop an image and get the five colors it is mostly made of, with hex codes you c
 
 ![screenshot](screenshot.png)
 
+*The screenshot shows `sample.png` dropped on the page: the picture on the left, its five swatches on the right with hex codes and shares, and the top swatch just clicked, reading "copied".*
+
 **[Live demo](https://yinggarykairui.github.io/palette-pull/)**
 
 ## What it does
