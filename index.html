@@ -164,6 +164,86 @@
     word-break: break-word;
   }
 
+  /* ---- swatches ---------------------------------------------------- */
+  /* One per row at every width, so the phone layout is the layout. */
+
+  .swatch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 56px;
+    margin-bottom: 0.4rem;
+    padding: 0.75rem 0.9rem;
+    font: inherit;
+    text-align: left;
+    background: var(--sw);
+    color: var(--fg);
+    border: 1px solid rgba(34, 28, 21, 0.22);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .sw-hex {
+    font-family: var(--mono);
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+
+  .sw-meta {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.92;
+  }
+
+  .actions {
+    margin-top: 0.9rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+  }
+
+  .note {
+    margin: 0.9rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+  }
+
+  /* Rung 3 of the copy ladder: a real, visible, selected field. */
+  #manual { margin-top: 0.9rem; }
+  #manual[hidden] { display: none; }
+
+  #manual label {
+    display: block;
+    font-size: 0.875rem;
+    margin-bottom: 0.35rem;
+  }
+
+  #manual-field {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+  }
+
+  /* Rung 2 needs a field that is selectable but not seen; display:none and
+     visibility:hidden both make select() a no-op, so move it offscreen. */
+  #sink {
+    position: fixed;
+    top: 0; left: 0;
+    width: 1px; height: 1px;
+    padding: 0; border: 0; margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   h2 {
     font-size: 0.75rem;
     font-weight: 600;
@@ -211,9 +291,19 @@
       <div>
         <h2>Palette</h2>
         <div id="swatches"></div>
+        <p class="note" id="note"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="copy-all">Copy all five</button>
+        </div>
+        <div id="manual" hidden>
+          <label for="manual-field" id="manual-label">Press Ctrl+C (⌘C on a Mac) to copy the selected text.</label>
+          <input type="text" id="manual-field" readonly>
+        </div>
       </div>
     </div>
   </section>
+
+  <textarea id="sink" aria-hidden="true" tabindex="-1"></textarea>
 
   <footer>
     <p>Runs from a single HTML file with no dependencies and no network.
@@ -233,8 +323,16 @@
     result: document.getElementById('result'),
     preview: document.getElementById('preview'),
     caption: document.getElementById('caption'),
-    swatches: document.getElementById('swatches')
+    swatches: document.getElementById('swatches'),
+    note: document.getElementById('note'),
+    copyAll: document.getElementById('copy-all'),
+    manual: document.getElementById('manual'),
+    manualLabel: document.getElementById('manual-label'),
+    manualField: document.getElementById('manual-field'),
+    sink: document.getElementById('sink')
   };
+
+  var WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
   function say(text) {
     el.message.textContent = text || '';
@@ -408,8 +506,159 @@
         share: tenths[i] / 10
       });
     }
-    return { colors: out, sampled: opaque, width: w, height: h };
+    return {
+      colors: out, sampled: opaque,
+      width: w, height: h,
+      sourceWidth: w0, sourceHeight: h0
+    };
   }
+
+  // ---- label contrast -----------------------------------------------
+  // Pure #000 or #fff only, picked by measured WCAG contrast. max(black,
+  // white) bottoms out at 4.58:1 at L = 0.1791, so 4.5:1 holds for every
+  // sRGB swatch; an off-black or off-white would drop that floor to ~4.05.
+
+  function relativeLuminance(r, g, b) {
+    return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
+  }
+
+  function labelColor(r, g, b) {
+    var L = relativeLuminance(r, g, b);
+    var withBlack = (L + 0.05) / 0.05;
+    var withWhite = 1.05 / (L + 0.05);
+    return withBlack >= withWhite ? '#000000' : '#ffffff';
+  }
+
+  // ---- copy ladder ----------------------------------------------------
+  // Three rungs, each failure caught. The hex is plain visible text on the
+  // swatch no matter which rung answers, so nothing is ever unreachable.
+
+  function copyText(text) {
+    hideManual();
+
+    // Rung 1: the async Clipboard API.
+    var step1;
+    try {
+      step1 = (navigator.clipboard && navigator.clipboard.writeText)
+        ? navigator.clipboard.writeText(text)
+        : Promise.reject(new Error('no clipboard api'));
+    } catch (e) {
+      step1 = Promise.reject(e);
+    }
+
+    return step1.then(function () {
+      return 'clipboard';
+    }, function () {
+      // Rung 2: offscreen field + the old execCommand path.
+      try {
+        el.sink.value = text;
+        el.sink.removeAttribute('disabled');
+        el.sink.focus({ preventScroll: true });
+        el.sink.select();
+        el.sink.setSelectionRange(0, text.length);
+        if (document.execCommand && document.execCommand('copy')) {
+          el.sink.value = '';
+          return 'execCommand';
+        }
+      } catch (e2) { /* fall through to rung 3 */ }
+      el.sink.value = '';
+
+      // Rung 3: a visible field, left selected, with the keystroke to press.
+      try {
+        el.manual.hidden = false;
+        el.manualField.value = text;
+        el.manualField.focus({ preventScroll: true });
+        el.manualField.select();
+        el.manualField.setSelectionRange(0, text.length);
+      } catch (e3) { /* nothing left to try; the hex is still on screen */ }
+      return 'manual';
+    });
+  }
+
+  function hideManual() {
+    el.manual.hidden = true;
+    el.manualField.value = '';
+  }
+
+  var flashTimer = 0;
+
+  function flash(node, original) {
+    node.textContent = 'copied';
+    if (flashTimer) { clearTimeout(flashTimer); }
+    flashTimer = setTimeout(function () {
+      node.textContent = original;
+      flashTimer = 0;
+    }, 1600);
+  }
+
+  // ---- rendering --------------------------------------------------------
+
+  var current = [];
+
+  function render(result, file) {
+    current = result.colors;
+    el.swatches.textContent = '';
+
+    for (var i = 0; i < current.length; i++) {
+      el.swatches.appendChild(swatchNode(current[i]));
+    }
+
+    var n = current.length;
+    el.note.textContent = n < WANT
+      ? 'Only ' + WORDS[n] + ' distinct ' + (n === 1 ? 'color was' : 'colors were') +
+        ' found in this image, so that is all the palette holds.'
+      : '';
+
+    el.copyAll.textContent = n === 1 ? 'Copy the hex' : 'Copy all ' + WORDS[n];
+
+    el.caption.textContent = file.name + ' — ' + result.sourceWidth + ' × ' +
+      result.sourceHeight + ' px, read at ' + result.width + ' × ' + result.height + '.';
+    el.preview.alt = 'The image you chose: ' + file.name;
+
+    hideManual();
+    el.result.hidden = false;
+    el.result.classList.remove('fade');
+    void el.result.offsetWidth;   // restart the fade for the new palette
+    el.result.classList.add('fade');
+  }
+
+  function swatchNode(color) {
+    var fg = labelColor(color.r, color.g, color.b);
+    var share = color.share.toFixed(1) + '%';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'swatch';
+    btn.style.setProperty('--sw', color.hex);
+    btn.style.setProperty('--fg', fg);
+    btn.setAttribute('aria-label', 'Copy ' + color.hex + ', ' + share + ' of the picture');
+
+    var hex = document.createElement('span');
+    hex.className = 'sw-hex';
+    hex.textContent = color.hex;
+
+    var meta = document.createElement('span');
+    meta.className = 'sw-meta';
+    meta.textContent = share;
+
+    btn.appendChild(hex);
+    btn.appendChild(meta);
+
+    // <button> already answers Enter and Space with a click.
+    btn.addEventListener('click', function () {
+      copyText(color.hex).then(function () { flash(meta, share); });
+    });
+
+    return btn;
+  }
+
+  el.copyAll.addEventListener('click', function () {
+    if (!current.length) { return; }
+    var row = [];
+    for (var i = 0; i < current.length; i++) { row.push(current[i].hex); }
+    var label = el.copyAll.textContent;
+    copyText(row.join(' ')).then(function () { flash(el.copyAll, label); });
+  });
 
   // ---- wiring -------------------------------------------------------
 
@@ -420,11 +669,48 @@
     el.file.value = '';
   });
 
+  var previewURL = '';
+
   function handleFiles(files) {
-    say('Picked ' + files[0].name + ' (' + files.length + ' file(s)).');
+    var file = files[0];
+    decode(file).then(function (source) {
+      var result;
+      try {
+        result = extract(source);
+      } finally {
+        if (source && typeof source.close === 'function') { source.close(); }
+      }
+      say('');
+      showPreview(file);
+      render(result, file);
+    }, function () {
+      say('That file could not be read as an image.');
+    });
   }
 
-  window.__extract = extract;  // temporary hook, removed once the UI lands
+  function showPreview(file) {
+    var url = URL.createObjectURL(file);
+    if (previewURL) { URL.revokeObjectURL(previewURL); }
+    previewURL = url;
+    el.preview.src = url;
+  }
+
+  function decode(file) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        return Promise.resolve(createImageBitmap(file));
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    }
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
 }());
 </script>
 </body>
