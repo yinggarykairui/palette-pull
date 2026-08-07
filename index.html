@@ -758,9 +758,13 @@
     }
 
     var n = current.length;
+    // This counts the palette, not the picture: colours are merged by the
+    // 4-bit bins and then by the spread pick, so the image almost always
+    // holds more distinct RGB values than the palette shows.
     el.note.textContent = n < WANT
-      ? 'Only ' + WORDS[n] + ' distinct ' + (n === 1 ? 'color was' : 'colors were') +
-        ' found in this image, so that is all the palette holds.'
+      ? 'Only ' + WORDS[n] + ' ' + (n === 1 ? 'color was' : 'colors were') +
+        ' far enough apart from each other to show separately, so that is ' +
+        'the whole palette.'
       : '';
 
     copyAllLabel = n === 1 ? 'Copy the hex' : 'Copy all ' + WORDS[n];
