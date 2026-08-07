@@ -264,8 +264,10 @@
     color: var(--ink-soft);
   }
 
-  /* Rung 3 of the copy ladder: a real, visible, selected field. */
-  #manual { margin-top: 0.9rem; }
+  /* Rung 3 of the copy ladder: a real, visible, selected field. The scroll
+     margin is what stops it landing flush against the fold when it is
+     scrolled into view. */
+  #manual { margin-top: 0.9rem; scroll-margin: 0.75rem; }
   #manual[hidden] { display: none; }
 
   #manual label {
@@ -421,13 +423,16 @@
 
   // A phone user scrolled down to the palette must still see the message a
   // drop produced; #message sits above the result and can be far off screen.
-  function keepInView(node) {
+  // `whole` is for a node that IS the feedback rather than a comment on it:
+  // being half off the fold is already a failure, so it is scrolled in as
+  // soon as any part of it is out.
+  function keepInView(node, whole) {
     try {
       var r = node.getBoundingClientRect();
       var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-      if (r.height && (r.bottom < 0 || r.top > vh)) {
-        node.scrollIntoView({ block: 'center' });
-      }
+      if (!r.height) { return; }
+      var out = whole ? (r.top < 0 || r.bottom > vh) : (r.bottom < 0 || r.top > vh);
+      if (out) { node.scrollIntoView({ block: whole ? 'nearest' : 'center' }); }
     } catch (e) { /* no layout to measure */ }
   }
 
@@ -684,12 +689,18 @@
       el.sink.value = '';
 
       // Rung 3: a visible field, left selected, with the keystroke to press.
+      // On rung 3 this panel is the *entire* feedback — the swatch does not
+      // say "copied" and #message stays empty — so it has to be brought on
+      // screen. preventScroll is right for the 1x1 sink above; here the panel
+      // is scrolled in deliberately, label and all, or a phone user at
+      // 360x640 sees nothing happen at all.
       try {
         el.manual.hidden = false;
         el.manualField.value = text;
         el.manualField.focus({ preventScroll: true });
         el.manualField.select();
         el.manualField.setSelectionRange(0, text.length);
+        keepInView(el.manual, true);
       } catch (e3) {
         // Nothing left to try; the hex is still plain text on the swatch.
         refocus(origin);
