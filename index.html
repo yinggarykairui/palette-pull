@@ -746,6 +746,10 @@
   var copyAllLabel = 'Copy all five';
 
   function render(result, file) {
+    // A flash timer left over from the palette being replaced would fire
+    // 1.6 s from now and relabel a button that has since changed meaning.
+    cancelFlash(false);
+
     current = result.colors;
     el.swatches.textContent = '';
 
@@ -845,6 +849,11 @@
     decode: 'That file could not be read as an image.',
     unreadable: 'That image could not be read.',
     empty: 'That file is empty — 0 bytes.',
+    // A dropped folder arrives as a 0-byte File with no MIME type wherever
+    // the entry API is missing, and the two cases are then indistinguishable
+    // — so say both rather than assert the wrong one.
+    emptyOrFolder: 'Nothing to read there — that is an empty file or a folder. ' +
+      'Drop a single image file instead.',
     folder: 'That is a folder. Drop a single image file instead.',
     link: 'That is a link, not a file. Save the image first, then drop the saved file.',
     nothing: 'Nothing to read there. Drop an image file, or press Choose an image.',
@@ -900,13 +909,13 @@
     setDragging(false);
 
     var dt = e.dataTransfer;
-    if (!dt) { say(MSG.nothing); return; }
+    if (!dt) { reject(MSG.nothing); return; }
 
     var files = dt.files;
     if (!files || files.length === 0) {
       var types = dt.types ? Array.prototype.slice.call(dt.types) : [];
       var isLink = types.indexOf('text/uri-list') !== -1 || types.indexOf('text/plain') !== -1;
-      say(isLink ? MSG.link : MSG.nothing);
+      reject(isLink ? MSG.link : MSG.nothing);
       return;
     }
     handleFiles(files, looksLikeDirectory(dt));
@@ -927,12 +936,32 @@
 
   var previewURL = '';
 
+  // Monotonic request token. Decoding is async and its duration depends on
+  // the image, so without this a slow first drop can land after a fast
+  // second one and overwrite the user's most recent action.
+  var reqSeq = 0;
+
+  // A new input, whatever its outcome, ends the previous one's transient UI:
+  // the Ctrl+C panel and any swatch still reading "copied".
+  function clearTransient() {
+    hideManual();
+    cancelFlash();
+  }
+
+  function reject(text) {
+    reqSeq++;             // cancels anything still decoding
+    clearTransient();
+    say(text, true);
+  }
+
   function handleFiles(files, isDirectory) {
+    var token = ++reqSeq;
     var file = files[0];
-    if (isDirectory) { say(MSG.folder); return; }
-    if (!file) { say(MSG.nothing); return; }
-    if (file.size === 0) { say(MSG.empty); return; }
-    if (file.size > MAX_BYTES) { say(tooBigMessage(file.size)); return; }
+    if (isDirectory) { reject(MSG.folder); return; }
+    if (!file) { reject(MSG.nothing); return; }
+    // A folder without the entry API also lands here with size 0 and type ''.
+    if (file.size === 0) { reject(file.type ? MSG.empty : MSG.emptyOrFolder); return; }
+    if (file.size > MAX_BYTES) { reject(tooBigMessage(file.size)); return; }
 
     var extra = files.length > 1
       ? 'Read the first of ' + files.length + ' files; the rest were ignored.'
@@ -951,12 +980,19 @@
     }, function () {
       return { error: new ExtractError('decode') };
     }).then(function (outcome) {
-      if (outcome.error) { say(messageFor(outcome.error)); return; }
-      say(extra);
+      if (token !== reqSeq) { return; }   // a newer input already won
+      clearTransient();
+      if (outcome.error) { say(messageFor(outcome.error), true); return; }
+      say(extra, false);
       showPreview(file);
       render(outcome.result, file);
+      var n = outcome.result.colors.length;
+      announce('Palette ready: ' + n + (n === 1 ? ' color' : ' colors') +
+        ' from ' + file.name + '.' + (extra ? ' ' + extra : ''));
     }).catch(function () {
-      say(MSG.unreadable);
+      if (token !== reqSeq) { return; }
+      clearTransient();
+      say(MSG.unreadable, true);
     });
   }
 
