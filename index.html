@@ -863,6 +863,10 @@
     el.caption.textContent = file.name + ' — ' + result.sourceWidth + ' × ' +
       result.sourceHeight + ' px, read at ' + result.width + ' × ' + result.height + '.';
     el.preview.alt = 'Preview of ' + file.name;
+    // width:100% alone blew a 40x40 source up to 447x447 of blur while the
+    // caption said "40 × 40 px". Never upscale: the column is the ceiling,
+    // the source's own size is the other ceiling, and the smaller wins.
+    el.preview.style.maxWidth = result.sourceWidth + 'px';
 
     hideManual();
     el.body.classList.add('has-palette');
