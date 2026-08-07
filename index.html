@@ -69,6 +69,11 @@
   }
 
   .btn {
+    /* inline-flex, not inline: a <label> would ignore min-height otherwise
+       and the tap target lands at 43px. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font: inherit;
     font-weight: 500;
     color: var(--ink);
@@ -660,31 +665,126 @@
     copyText(row.join(' ')).then(function () { flash(el.copyAll, label); });
   });
 
-  // ---- wiring -------------------------------------------------------
+  // ---- input, and everything that can go wrong with it ----------------
+
+  var MAX_BYTES = 50 * 1024 * 1024;
+
+  var MSG = {
+    decode: 'That file could not be read as an image.',
+    unreadable: 'That image could not be read.',
+    empty: 'That file is empty — 0 bytes.',
+    folder: 'That is a folder. Drop a single image file instead.',
+    link: 'That is a link, not a file. Save the image first, then drop the saved file.',
+    nothing: 'Nothing to read there. Drop an image file, or press Choose an image.',
+    transparent: 'That image has no opaque pixels, so there is no color to pull.',
+    'zero-size': 'That image reports no width or height.'
+  };
+
+  function messageFor(err) {
+    if (err && err.code && MSG[err.code]) { return MSG[err.code]; }
+    return MSG.unreadable;
+  }
+
+  function tooBigMessage(bytes) {
+    return 'That file is ' + (bytes / 1048576).toFixed(1) +
+      ' MB. Files over 50 MB are refused so the tab stays responsive.';
+  }
 
   el.file.addEventListener('change', function () {
     var files = el.file.files;
-    if (files && files.length) { handleFiles(files); }
+    if (files && files.length) { handleFiles(files, false); }
     // Reset so picking the same file twice fires `change` twice.
     el.file.value = '';
   });
 
+  // Drop anywhere on the page. dragover must be cancelled or the browser
+  // navigates to the file and the page is gone.
+  var dragDepth = 0;
+
+  function setDragging(on) {
+    el.body.classList.toggle('dragging', !!on);
+  }
+
+  document.addEventListener('dragenter', function (e) {
+    e.preventDefault();
+    dragDepth++;
+    setDragging(true);
+  });
+
+  document.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    try { if (e.dataTransfer) { e.dataTransfer.dropEffect = 'copy'; } } catch (err) { /* read-only in some browsers */ }
+    setDragging(true);
+  });
+
+  document.addEventListener('dragleave', function () {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) { setDragging(false); }
+  });
+
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dragDepth = 0;
+    setDragging(false);
+
+    var dt = e.dataTransfer;
+    if (!dt) { say(MSG.nothing); return; }
+
+    var files = dt.files;
+    if (!files || files.length === 0) {
+      var types = dt.types ? Array.prototype.slice.call(dt.types) : [];
+      var isLink = types.indexOf('text/uri-list') !== -1 || types.indexOf('text/plain') !== -1;
+      say(isLink ? MSG.link : MSG.nothing);
+      return;
+    }
+    handleFiles(files, looksLikeDirectory(dt));
+  });
+
+  // A dropped folder still arrives as a File; only the entry API tells them
+  // apart, and only while the drop event is still being handled.
+  function looksLikeDirectory(dt) {
+    try {
+      var items = dt.items;
+      if (items && items.length && typeof items[0].webkitGetAsEntry === 'function') {
+        var entry = items[0].webkitGetAsEntry();
+        if (entry && entry.isDirectory) { return true; }
+      }
+    } catch (e) { /* no entry API here; fall through */ }
+    return false;
+  }
+
   var previewURL = '';
 
-  function handleFiles(files) {
+  function handleFiles(files, isDirectory) {
     var file = files[0];
+    if (isDirectory) { say(MSG.folder); return; }
+    if (!file) { say(MSG.nothing); return; }
+    if (file.size === 0) { say(MSG.empty); return; }
+    if (file.size > MAX_BYTES) { say(tooBigMessage(file.size)); return; }
+
+    var extra = files.length > 1
+      ? 'Read the first of ' + files.length + ' files; the rest were ignored.'
+      : '';
+
+    // Every failure below turns into a value, never a rejection, so a bad
+    // file leaves the console clean and the previous palette on screen.
     decode(file).then(function (source) {
-      var result;
       try {
-        result = extract(source);
+        return { result: extract(source) };
+      } catch (err) {
+        return { error: err };
       } finally {
         if (source && typeof source.close === 'function') { source.close(); }
       }
-      say('');
-      showPreview(file);
-      render(result, file);
     }, function () {
-      say('That file could not be read as an image.');
+      return { error: new ExtractError('decode') };
+    }).then(function (outcome) {
+      if (outcome.error) { say(messageFor(outcome.error)); return; }
+      say(extra);
+      showPreview(file);
+      render(outcome.result, file);
+    }).catch(function () {
+      say(MSG.unreadable);
     });
   }
 
