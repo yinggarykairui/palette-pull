@@ -519,7 +519,13 @@
   // about it depends on devicePixelRatio or on layout.
   var canvas = document.createElement('canvas');
 
-  function ExtractError(code) { this.code = code; }
+  function ExtractError(code, w, h) { this.code = code; this.w = w; this.h = h; }
+
+  // Past these a browser cannot rasterise the source at all: drawImage
+  // reports no error, paints nothing, and every pixel reads back transparent.
+  // Chromium's ceilings; a 50 MP photo (~8192 × 6144) is nowhere near them.
+  var DRAWABLE_EDGE = 32767;
+  var DRAWABLE_AREA = 268435456;   // 2^28
 
   // sRGB channel (0..255) -> linear light (0..1).
   function linearize(c) {
@@ -611,7 +617,17 @@
       opaque++;
     }
 
-    if (opaque === 0) { throw new ExtractError('transparent'); }
+    if (opaque === 0) {
+      // Nothing came back. Either the image genuinely has no opaque pixels,
+      // or it is too big to rasterise and the draw silently produced nothing
+      // — a 200000 × 200000 SVG does exactly that. The two are
+      // indistinguishable from the pixels, so name both rather than assert
+      // the wrong one, the way the empty-file / folder message does.
+      if (w0 > DRAWABLE_EDGE || h0 > DRAWABLE_EDGE || w0 * h0 > DRAWABLE_AREA) {
+        throw new ExtractError('oversized', w0, h0);
+      }
+      throw new ExtractError('transparent');
+    }
 
     // Population order, ties broken by bin index (ascending).
     var order = [];
@@ -962,8 +978,14 @@
   };
 
   function messageFor(err) {
+    if (err && err.code === 'oversized') { return oversizedMessage(err.w, err.h); }
     if (err && err.code && MSG[err.code]) { return MSG[err.code]; }
     return MSG.unreadable;
+  }
+
+  function oversizedMessage(w, h) {
+    return 'That image is ' + w + ' × ' + h + ' pixels — too large for the browser ' +
+      'to draw, or it has no opaque pixels. Either way there is no color to pull.';
   }
 
   function tooBigMessage(bytes) {
