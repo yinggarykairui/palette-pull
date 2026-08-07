@@ -29,6 +29,28 @@
     --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
             "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    /* One spacing scale, 4 px steps on a 16 px root. Every margin, padding
+       and gap below is one of these seven — no loose values, so a rhythm
+       exists to break rather than fifteen near-misses. (Widths and
+       breakpoints — 24/40/46/60rem — are measurements, not rhythm, and stay
+       literal; a media query cannot read a custom property anyway.) */
+    --s1: 0.25rem;
+    --s2: 0.5rem;
+    --s3: 0.75rem;
+    --s4: 1rem;
+    --s6: 1.5rem;
+    --s8: 2rem;
+    --s12: 3rem;
+
+    /* Four type sizes, each with one job: eyebrow (the section labels),
+       small (every secondary line — hint, caption, message, share, footer),
+       body, title. 0.8125rem and 0.875rem used to sit side by side with no
+       rule separating them; small is now the only one. */
+    --t-eyebrow: 0.75rem;
+    --t-small: 0.875rem;
+    --t-body: 1rem;
+    --t-title: 1.5rem;
   }
 
   * { box-sizing: border-box; }
@@ -49,18 +71,18 @@
   .wrap {
     max-width: 60rem;
     margin: 0 auto;
-    padding: 1rem 1rem 3rem;
+    padding: var(--s4) var(--s4) var(--s12);
   }
 
   header h1 {
-    font-size: 1.5rem;
+    font-size: var(--t-title);
     font-weight: 600;
     letter-spacing: -0.01em;
     margin: 0;
   }
 
   header p {
-    margin: 0.25rem 0 0;
+    margin: var(--s1) 0 0;
     color: var(--ink-soft);
     max-width: 40rem;
   }
@@ -68,17 +90,17 @@
   /* ---- drop zone + picker ---------------------------------------- */
 
   .zone {
-    margin-top: 1.5rem;
+    margin-top: var(--s6);
     border: 1px dashed var(--rule-strong);
     border-radius: 8px;
     background: var(--card);
-    padding: 1rem;
+    padding: var(--s4);
     text-align: center;
   }
 
   /* Phones cannot drag, so the picker is the headline everywhere and the
      drag line is a secondary hint underneath it. */
-  .zone .btn { font-size: 1rem; }
+  .zone .btn { font-size: var(--t-body); }
 
   /* Once a palette exists the zone stops being the headline. At phone width
      it drops to the picker alone: the dashes were a target for the "drop
@@ -87,7 +109,7 @@
      69.6 px it was spending is also what "Copy all five" needed to clear the
      fold at 360x640. */
   body.has-palette .zone {
-    margin-top: 0.75rem;
+    margin-top: var(--s3);
     padding: 0;
     border-style: none;
     background: none;
@@ -107,7 +129,7 @@
     background: var(--paper);
     border: 1px solid var(--rule-strong);
     border-radius: 8px;
-    padding: 0.7rem 1.1rem;
+    padding: var(--s3) var(--s4);
     min-height: 44px;
     cursor: pointer;
   }
@@ -137,8 +159,8 @@
   }
 
   .hint {
-    margin: 0.85rem 0 0;
-    font-size: 0.8125rem;
+    margin: var(--s3) 0 0;
+    font-size: var(--t-small);
     color: var(--ink-soft);
   }
 
@@ -152,12 +174,12 @@
   /* ---- messages ---------------------------------------------------- */
 
   .message {
-    margin: 1rem 0 0;
-    padding: 0.7rem 0.85rem;
+    margin: var(--s4) 0 0;
+    padding: var(--s3);
     border-left: 3px solid var(--rule-strong);
     background: var(--card);
     color: var(--ink);
-    font-size: 0.875rem;
+    font-size: var(--t-small);
   }
 
   /* Something went wrong reads differently from a neutral notice: terracotta
@@ -175,7 +197,7 @@
 
   /* ---- results ----------------------------------------------------- */
 
-  .result { margin-top: 1.5rem; }
+  .result { margin-top: var(--s6); }
 
   .result[hidden] { display: none; }
 
@@ -190,7 +212,7 @@
   .cols {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: var(--s6);
   }
 
   /* Phone: the palette is the product, so it comes first and the preview
@@ -199,14 +221,14 @@
   .cols > figure { order: 2; }
 
   @media (min-width: 46rem) {
-    .wrap { padding-top: 1.5rem; }
-    .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+    .wrap { padding-top: var(--s6); }
+    .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s8); }
     .cols > figure { order: 1; }
     .cols > .palette { order: 2; }
     /* Desktop can drag, so the zone stays a target even with a palette up. */
     body.has-palette .zone {
-      margin-top: 1.5rem;
-      padding: 1rem;
+      margin-top: var(--s6);
+      padding: var(--s4);
       border-style: dashed;
       background: var(--card);
       text-align: center;
@@ -226,24 +248,29 @@
   }
 
   figcaption {
-    margin-top: 0.5rem;
-    font-size: 0.8125rem;
+    margin-top: var(--s2);
+    font-size: var(--t-small);
     color: var(--ink-soft);
     word-break: break-word;
   }
 
   /* ---- swatches ---------------------------------------------------- */
-  /* One per row at every width, so the phone layout is the layout. */
+  /* One per row at every width, so the phone layout is the layout. One per
+     row only stays readable while the row is about as wide as a phone,
+     though: at a 640 px window an uncapped bar put the hex and the share
+     463 px apart. The column is capped so the pair stays a pair. */
+
+  .palette { max-width: 24rem; }
 
   .swatch {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: var(--s3);
     width: 100%;
     min-height: 56px;
-    margin-bottom: 0.25rem;
-    padding: 0.75rem 0.9rem;
+    margin-bottom: var(--s1);
+    padding: var(--s3);
     font: inherit;
     text-align: left;
     background: var(--sw);
@@ -281,51 +308,51 @@
      rasterise to exactly #000 or exactly #fff. */
   .sw-hex {
     font-family: var(--mono);
-    font-size: 1rem;
+    font-size: var(--t-body);
     letter-spacing: 0.02em;
   }
 
   .sw-meta {
-    font-size: 0.875rem;
+    font-size: var(--t-small);
     font-variant-numeric: tabular-nums;
   }
 
   .actions {
-    margin-top: 0.75rem;
+    margin-top: var(--s3);
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: var(--s2);
     align-items: center;
   }
 
   .note {
-    margin: 0.9rem 0 0;
-    font-size: 0.875rem;
+    margin: var(--s3) 0 0;
+    font-size: var(--t-small);
     color: var(--ink-soft);
   }
 
   /* Rung 3 of the copy ladder: a real, visible, selected field. The scroll
      margin is what stops it landing flush against the fold when it is
      scrolled into view. */
-  #manual { margin-top: 0.9rem; scroll-margin: 0.75rem; }
+  #manual { margin-top: var(--s3); scroll-margin: var(--s3); }
   #manual[hidden] { display: none; }
 
   #manual label {
     display: block;
-    font-size: 0.875rem;
-    margin-bottom: 0.35rem;
+    font-size: var(--t-small);
+    margin-bottom: var(--s1);
   }
 
   #manual-field {
     width: 100%;
     min-height: 44px;
     font-family: var(--mono);
-    font-size: 1rem;
+    font-size: var(--t-body);
     color: var(--ink);
     background: var(--card);
     border: 1px solid var(--rule-strong);
     border-radius: 8px;
-    padding: 0.5rem 0.6rem;
+    padding: var(--s2);
   }
 
   /* Rung 2 needs text that can be selected but not seen. display:none and
@@ -345,19 +372,19 @@
   }
 
   h2 {
-    font-size: 0.75rem;
+    font-size: var(--t-eyebrow);
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-soft);
-    margin: 0 0 0.5rem;
+    margin: 0 0 var(--s2);
   }
 
   footer {
-    margin-top: 3rem;
-    padding-top: 1rem;
+    margin-top: var(--s12);
+    padding-top: var(--s4);
     border-top: 1px solid var(--rule);
-    font-size: 0.8125rem;
+    font-size: var(--t-small);
     color: var(--ink-soft);
   }
 
@@ -370,8 +397,8 @@
     align-items: center;
     min-height: 44px;
     min-width: 44px;
-    padding: 0 0.5rem;
-    margin-left: -0.5rem;
+    padding: 0 var(--s2);
+    margin-left: calc(-1 * var(--s2));
   }
 </style>
 </head>
