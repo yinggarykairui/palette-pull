@@ -344,6 +344,7 @@
   </section>
 
   <p class="message" id="message" role="status" aria-live="polite"></p>
+  <p class="sr-only" id="live" role="status" aria-live="polite"></p>
 
   <section class="result" id="result" hidden>
     <div class="cols">
@@ -384,6 +385,7 @@
     body: document.body,
     file: document.getElementById('file'),
     message: document.getElementById('message'),
+    live: document.getElementById('live'),
     result: document.getElementById('result'),
     preview: document.getElementById('preview'),
     caption: document.getElementById('caption'),
@@ -398,8 +400,47 @@
 
   var WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
-  function say(text) {
-    el.message.textContent = text || '';
+  // ---- live regions ---------------------------------------------------
+  // Writing a role="status" node the same string it already holds is not a
+  // mutation, so assistive tech stays silent — dropping the same bad file
+  // twice would say nothing the second time. Blank it, then put the text
+  // back on a later task so the change is observable.
+
+  function writeLive(node, text) {
+    if (node.resetTimer) { clearTimeout(node.resetTimer); node.resetTimer = 0; }
+    if (text && node.textContent === text) {
+      node.textContent = '';
+      node.resetTimer = setTimeout(function () {
+        node.resetTimer = 0;
+        node.textContent = text;
+      }, 60);
+      return;
+    }
+    node.textContent = text || '';
+  }
+
+  // A phone user scrolled down to the palette must still see the message a
+  // drop produced; #message sits above the result and can be far off screen.
+  function keepInView(node) {
+    try {
+      var r = node.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (r.height && (r.bottom < 0 || r.top > vh)) {
+        node.scrollIntoView({ block: 'center' });
+      }
+    } catch (e) { /* no layout to measure */ }
+  }
+
+  function say(text, isError) {
+    el.message.classList.toggle('error', !!(text && isError));
+    writeLive(el.message, text || '');
+    if (text) { setTimeout(function () { keepInView(el.message); }, 70); }
+  }
+
+  // Announcement-only channel: never visible, so it can narrate successes
+  // and copy outcomes without moving the layout.
+  function announce(text) {
+    writeLive(el.live, text || '');
   }
 
   // ---- extraction -------------------------------------------------
@@ -609,7 +650,10 @@
   // Three rungs, each failure caught. The hex is plain visible text on the
   // swatch no matter which rung answers, so nothing is ever unreachable.
 
-  function copyText(text) {
+  // `origin` is the control the user activated. Rungs 1 and 2 hand focus
+  // back to it; rung 3 deliberately keeps focus in the visible field,
+  // because pressing Ctrl+C is the whole point of that rung.
+  function copyText(text, origin) {
     hideManual();
 
     // Rung 1: the async Clipboard API.
@@ -633,6 +677,7 @@
         el.sink.setSelectionRange(0, text.length);
         if (document.execCommand && document.execCommand('copy')) {
           el.sink.value = '';
+          refocus(origin);
           return 'execCommand';
         }
       } catch (e2) { /* fall through to rung 3 */ }
@@ -645,9 +690,18 @@
         el.manualField.focus({ preventScroll: true });
         el.manualField.select();
         el.manualField.setSelectionRange(0, text.length);
-      } catch (e3) { /* nothing left to try; the hex is still on screen */ }
+      } catch (e3) {
+        // Nothing left to try; the hex is still plain text on the swatch.
+        refocus(origin);
+      }
       return 'manual';
     });
+  }
+
+  function refocus(node) {
+    if (node && typeof node.focus === 'function') {
+      try { node.focus({ preventScroll: true }); } catch (e) { /* gone */ }
+    }
   }
 
   function hideManual() {
@@ -655,29 +709,41 @@
     el.manualField.value = '';
   }
 
-  // Only one label reads "copied" at a time. Cancelling the pending timer
-  // is not enough — the label it was going to restore has to be restored
+  // Only one control reads "copied" at a time. Cancelling the pending timer
+  // is not enough — whatever it was going to restore has to be restored
   // now, or the previous swatch stays stuck on "copied" forever.
-  var flashTimer = 0, flashNode = null, flashText = '';
+  var flashTimer = 0, flashRestore = null;
 
-  function flash(node, original) {
-    if (flashTimer) {
-      clearTimeout(flashTimer);
-      if (flashNode) { flashNode.textContent = flashText; }
-    }
-    flashNode = node;
-    flashText = original;
-    node.textContent = 'copied';
-    flashTimer = setTimeout(function () {
+  function cancelFlash(restore) {
+    if (flashTimer) { clearTimeout(flashTimer); flashTimer = 0; }
+    var fn = flashRestore;
+    flashRestore = null;
+    if (fn && restore !== false) { fn(); }
+  }
+
+  // `original` is passed in by the caller and never read back off the live
+  // DOM, so a second click inside the flash window cannot capture "copied"
+  // as the text to restore.
+  function flash(node, original, owner, nameIdle, nameCopied) {
+    cancelFlash();
+    var restore = function () {
       node.textContent = original;
+      if (owner && nameIdle) { owner.setAttribute('aria-label', nameIdle); }
+    };
+    flashRestore = restore;
+    node.textContent = 'copied';
+    if (owner && nameCopied) { owner.setAttribute('aria-label', nameCopied); }
+    flashTimer = setTimeout(function () {
       flashTimer = 0;
-      flashNode = null;
+      flashRestore = null;
+      restore();
     }, 1600);
   }
 
   // ---- rendering --------------------------------------------------------
 
   var current = [];
+  var copyAllLabel = 'Copy all five';
 
   function render(result, file) {
     current = result.colors;
@@ -693,7 +759,8 @@
         ' found in this image, so that is all the palette holds.'
       : '';
 
-    el.copyAll.textContent = n === 1 ? 'Copy the hex' : 'Copy all ' + WORDS[n];
+    copyAllLabel = n === 1 ? 'Copy the hex' : 'Copy all ' + WORDS[n];
+    el.copyAll.textContent = copyAllLabel;
 
     el.caption.textContent = file.name + ' — ' + result.sourceWidth + ' × ' +
       result.sourceHeight + ' px, read at ' + result.width + ' × ' + result.height + '.';
@@ -716,7 +783,10 @@
     btn.className = 'swatch';
     btn.style.setProperty('--sw', color.hex);
     btn.style.setProperty('--fg', fg);
-    btn.setAttribute('aria-label', 'Copy ' + color.hex + ', ' + share + ' of the picture');
+    // The label overrides the inner text for assistive tech, so it has to be
+    // rewritten when the swatch says "copied" or the change is inaudible.
+    var nameIdle = 'Copy ' + color.hex + ', ' + share + ' of the picture';
+    btn.setAttribute('aria-label', nameIdle);
 
     var hex = document.createElement('span');
     hex.className = 'sw-hex';
@@ -731,7 +801,16 @@
 
     // <button> already answers Enter and Space with a click.
     btn.addEventListener('click', function () {
-      copyText(color.hex).then(function () { flash(meta, share); });
+      copyText(color.hex, btn).then(function (rung) {
+        if (rung === 'manual') {
+          // Nothing reached the clipboard. Do not say "copied".
+          announce('Could not copy automatically. ' + color.hex +
+            ' is selected below — press Ctrl+C.');
+          return;
+        }
+        flash(meta, share, btn, nameIdle, 'Copied ' + color.hex);
+        announce('Copied ' + color.hex);
+      });
     });
 
     return btn;
@@ -741,8 +820,21 @@
     if (!current.length) { return; }
     var row = [];
     for (var i = 0; i < current.length; i++) { row.push(current[i].hex); }
-    var label = el.copyAll.textContent;
-    copyText(row.join(' ')).then(function () { flash(el.copyAll, label); });
+    var text = row.join(' ');
+    // The restore text comes from the last render, never from the button's
+    // live textContent, which may currently read "copied".
+    var label = copyAllLabel;
+    copyText(text, el.copyAll).then(function (rung) {
+      if (rung === 'manual') {
+        announce('Could not copy automatically. The ' + row.length +
+          ' hex codes are selected below — press Ctrl+C.');
+        return;
+      }
+      // No aria-label here: the button's name is its text, which flash()
+      // already changes and restores.
+      flash(el.copyAll, label);
+      announce('Copied ' + row.length + ' hex codes.');
+    });
   });
 
   // ---- input, and everything that can go wrong with it ----------------
