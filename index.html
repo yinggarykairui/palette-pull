@@ -509,10 +509,21 @@
       out.push({
         hex: hexOf(chosen[i].r, chosen[i].g, chosen[i].b),
         r: chosen[i].r, g: chosen[i].g, b: chosen[i].b,
-        share: tenths[i] / 10
+        share: tenths[i] / 10,
+        pick: i
       });
     }
 
+    // Bins are picked in population order, but a colour's *share* also
+    // collects the pixels of every near-duplicate bin that was dropped, so
+    // pick order and share order can disagree — a wide gradient beats a
+    // single flat bin. "Most common first" is about the number on the
+    // swatch, so order by that; pick order breaks ties, and both are
+    // deterministic.
+    out.sort(function (a, b2) {
+      if (b2.share !== a.share) { return b2.share - a.share; }
+      return a.pick - b2.pick;
+    });
     return {
       colors: out, sampled: opaque,
       width: w, height: h,
