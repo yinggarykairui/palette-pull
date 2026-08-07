@@ -340,7 +340,7 @@
   <section class="zone" id="zone" aria-labelledby="zone-label">
     <input type="file" id="file" class="sr-only" accept="image/*">
     <label class="btn" for="file" id="zone-label">Choose an image</label>
-    <p class="hint">Or drop an image anywhere on this page — JPEG, PNG, GIF, WebP, up to 50&nbsp;MB.</p>
+    <p class="hint">Or drop an image anywhere on this page — JPEG, PNG, GIF, WebP or SVG, up to 50&nbsp;MB.</p>
   </section>
 
   <p class="message" id="message" role="status" aria-live="polite"></p>
@@ -1003,21 +1003,28 @@
     el.preview.src = url;
   }
 
-  function decode(file) {
-    if (typeof createImageBitmap === 'function') {
-      try {
-        return Promise.resolve(createImageBitmap(file));
-      } catch (e) {
-        return Promise.reject(e);
-      }
-    }
-    return new Promise(function (resolve, reject) {
+  function decodeAsElement(file) {
+    return new Promise(function (resolve, fail) {
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('decode')); };
       img.src = url;
     });
+  }
+
+  // createImageBitmap is the fast path, but Chromium throws
+  // InvalidStateError on SVG, so its failure has to fall through to <img>,
+  // which decodes anything the browser can render. Both paths are caught.
+  function decode(file) {
+    if (typeof createImageBitmap !== 'function') { return decodeAsElement(file); }
+    var first;
+    try {
+      first = createImageBitmap(file);
+    } catch (e) {
+      return decodeAsElement(file);
+    }
+    return Promise.resolve(first).catch(function () { return decodeAsElement(file); });
   }
 }());
 </script>
