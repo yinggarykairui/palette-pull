@@ -44,10 +44,12 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Phone-first: the 360x640 budget is tight enough that the header's own
+     top padding is part of it. Desktop gets the roomier value back. */
   .wrap {
     max-width: 60rem;
     margin: 0 auto;
-    padding: 1.75rem 1rem 3rem;
+    padding: 1rem 1rem 3rem;
   }
 
   header h1 {
@@ -58,7 +60,7 @@
   }
 
   header p {
-    margin: 0.35rem 0 0;
+    margin: 0.25rem 0 0;
     color: var(--ink-soft);
     max-width: 40rem;
   }
@@ -70,7 +72,7 @@
     border: 1px dashed var(--rule-strong);
     border-radius: 8px;
     background: var(--card);
-    padding: 1.25rem 1rem;
+    padding: 1rem;
     text-align: center;
   }
 
@@ -78,9 +80,19 @@
      drag line is a secondary hint underneath it. */
   .zone .btn { font-size: 1rem; }
 
-  /* Once a palette exists the zone stops being the headline: it shrinks to
-     the picker so the first swatch clears the fold at 360x640. */
-  body.has-palette .zone { margin-top: 1rem; padding: 0.6rem 1rem; }
+  /* Once a palette exists the zone stops being the headline. At phone width
+     it drops to the picker alone: the dashes were a target for the "drop
+     anywhere" line, and that line is hidden here because phones cannot drag,
+     so a dashed box around a bordered button is chrome around nothing. The
+     69.6 px it was spending is also what "Copy all five" needed to clear the
+     fold at 360x640. */
+  body.has-palette .zone {
+    margin-top: 0.75rem;
+    padding: 0;
+    border-style: none;
+    background: none;
+    text-align: left;
+  }
   body.has-palette .zone .hint { display: none; }
 
   .btn {
@@ -163,7 +175,7 @@
 
   /* ---- results ----------------------------------------------------- */
 
-  .result { margin-top: 1.75rem; }
+  .result { margin-top: 1.5rem; }
 
   .result[hidden] { display: none; }
 
@@ -187,10 +199,18 @@
   .cols > figure { order: 2; }
 
   @media (min-width: 46rem) {
+    .wrap { padding-top: 1.5rem; }
     .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
     .cols > figure { order: 1; }
     .cols > .palette { order: 2; }
-    body.has-palette .zone { padding: 1.25rem 1rem; }
+    /* Desktop can drag, so the zone stays a target even with a palette up. */
+    body.has-palette .zone {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border-style: dashed;
+      background: var(--card);
+      text-align: center;
+    }
     body.has-palette .zone .hint { display: block; }
   }
 
@@ -222,7 +242,7 @@
     gap: 0.75rem;
     width: 100%;
     min-height: 56px;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.25rem;
     padding: 0.75rem 0.9rem;
     font: inherit;
     text-align: left;
@@ -251,7 +271,7 @@
   }
 
   .actions {
-    margin-top: 0.9rem;
+    margin-top: 0.75rem;
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
@@ -310,7 +330,7 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-soft);
-    margin: 0 0 0.6rem;
+    margin: 0 0 0.5rem;
   }
 
   footer {
