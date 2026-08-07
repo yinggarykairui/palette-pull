@@ -49,7 +49,7 @@
   header p {
     margin: 0.35rem 0 0;
     color: var(--ink-soft);
-    max-width: 34rem;
+    max-width: 40rem;
   }
 
   /* ---- drop zone + picker ---------------------------------------- */
@@ -59,12 +59,12 @@
     border: 1px dashed var(--rule-strong);
     border-radius: 10px;
     background: var(--card);
-    padding: 1.5rem 1rem;
+    padding: 1.25rem 1rem;
     text-align: center;
   }
 
   .zone p {
-    margin: 0 0 1rem;
+    margin: 0 0 0.9rem;
     color: var(--ink-soft);
   }
 
@@ -274,15 +274,15 @@
 
   <header>
     <h1>palette-pull</h1>
-    <p>Drop an image anywhere on this page and get the five colors it is mostly
-       made of. Nothing is uploaded — the picture never leaves the browser.</p>
+    <p>The five colors a picture is mostly made of, with hex codes you can copy.
+       Nothing is uploaded — the image never leaves the browser.</p>
   </header>
 
   <section class="zone" id="zone" aria-labelledby="zone-label">
-    <p id="zone-label">Drop an image anywhere on the page.</p>
+    <p id="zone-label">Drop an image anywhere on this page.</p>
     <label class="btn" for="file">Choose an image</label>
     <input type="file" id="file" accept="image/*">
-    <p class="hint">JPEG, PNG, GIF, WebP, or anything else this browser can decode. Up to 50&nbsp;MB.</p>
+    <p class="hint">JPEG, PNG, GIF, WebP — anything this browser can decode, up to 50&nbsp;MB.</p>
   </section>
 
   <p class="message" id="message" role="status" aria-live="polite"></p>
@@ -290,7 +290,8 @@
   <section class="result" id="result" hidden>
     <div class="cols">
       <figure>
-        <img id="preview" alt="The image you dropped">
+        <h2>Image</h2>
+        <img id="preview" alt="">
         <figcaption id="caption"></figcaption>
       </figure>
       <div>
@@ -311,7 +312,7 @@
   <textarea id="sink" aria-hidden="true" tabindex="-1"></textarea>
 
   <footer>
-    <p>Runs from a single HTML file with no dependencies and no network.
+    <p>One HTML file. No dependencies, no build step, no network.
        <a href="https://github.com/yinggarykairui/palette-pull">Source</a>.</p>
   </footer>
 
@@ -511,6 +512,7 @@
         share: tenths[i] / 10
       });
     }
+
     return {
       colors: out, sampled: opaque,
       width: w, height: h,
@@ -618,7 +620,7 @@
 
     el.caption.textContent = file.name + ' — ' + result.sourceWidth + ' × ' +
       result.sourceHeight + ' px, read at ' + result.width + ' × ' + result.height + '.';
-    el.preview.alt = 'The image you chose: ' + file.name;
+    el.preview.alt = 'Preview of ' + file.name;
 
     hideManual();
     el.result.hidden = false;
