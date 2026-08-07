@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>palette-pull</title>
+<meta name="description" content="Drop an image and get the five colors it is mostly made of, with hex codes you can copy. Runs entirely in the browser.">
+<style>
+  :root {
+    /* Warm paper, one theme. No dark mode (v0 scope). */
+    --paper: #f3ebdd;
+    --card: #fbf6ec;
+    --ink: #221c15;
+    --ink-soft: #6d6053;
+    --rule: #ddcfb9;
+    --rule-strong: #c2b096;
+    --focus: #8a5a2b;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+            "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .wrap {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1.75rem 1rem 3rem;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  header p {
+    margin: 0.35rem 0 0;
+    color: var(--ink-soft);
+    max-width: 34rem;
+  }
+
+  /* ---- drop zone + picker ---------------------------------------- */
+
+  .zone {
+    margin-top: 1.5rem;
+    border: 1px dashed var(--rule-strong);
+    border-radius: 10px;
+    background: var(--card);
+    padding: 1.5rem 1rem;
+    text-align: center;
+  }
+
+  .zone p {
+    margin: 0 0 1rem;
+    color: var(--ink-soft);
+  }
+
+  .btn {
+    font: inherit;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+    padding: 0.7rem 1.1rem;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .btn:hover { background: #ece2d0; }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* The file input itself is never shown; the label is the button. */
+  #file {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+    white-space: nowrap; border: 0;
+  }
+
+  .hint {
+    margin: 0.85rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  /* Drag-anywhere: the whole page is the target, so the cue is page-wide. */
+  body.dragging .zone {
+    border-color: var(--ink);
+    border-style: solid;
+    background: #fff;
+  }
+
+  /* ---- messages ---------------------------------------------------- */
+
+  .message {
+    margin: 1rem 0 0;
+    padding: 0.7rem 0.85rem;
+    border-left: 3px solid var(--rule-strong);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+
+  .message:empty { display: none; }
+
+  /* ---- results ----------------------------------------------------- */
+
+  .result { margin-top: 1.75rem; }
+
+  .result[hidden] { display: none; }
+
+  .fade { animation: fade 180ms ease-out both; }
+
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fade { animation: none; }
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 46rem) {
+    .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+  }
+
+  figure { margin: 0; }
+
+  #preview {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--card);
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+    word-break: break-word;
+  }
+
+  h2 {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0 0 0.6rem;
+  }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>palette-pull</h1>
+    <p>Drop an image anywhere on this page and get the five colors it is mostly
+       made of. Nothing is uploaded — the picture never leaves the browser.</p>
+  </header>
+
+  <section class="zone" id="zone" aria-labelledby="zone-label">
+    <p id="zone-label">Drop an image anywhere on the page.</p>
+    <label class="btn" for="file">Choose an image</label>
+    <input type="file" id="file" accept="image/*">
+    <p class="hint">JPEG, PNG, GIF, WebP, or anything else this browser can decode. Up to 50&nbsp;MB.</p>
+  </section>
+
+  <p class="message" id="message" role="status" aria-live="polite"></p>
+
+  <section class="result" id="result" hidden>
+    <div class="cols">
+      <figure>
+        <img id="preview" alt="The image you dropped">
+        <figcaption id="caption"></figcaption>
+      </figure>
+      <div>
+        <h2>Palette</h2>
+        <div id="swatches"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Runs from a single HTML file with no dependencies and no network.
+       <a href="https://github.com/yinggarykairui/palette-pull">Source</a>.</p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var el = {
+    body: document.body,
+    file: document.getElementById('file'),
+    message: document.getElementById('message'),
+    result: document.getElementById('result'),
+    preview: document.getElementById('preview'),
+    caption: document.getElementById('caption'),
+    swatches: document.getElementById('swatches')
+  };
+
+  function say(text) {
+    el.message.textContent = text || '';
+  }
+
+  el.file.addEventListener('change', function () {
+    var files = el.file.files;
+    if (files && files.length) { handleFiles(files); }
+    // Reset so picking the same file twice fires `change` twice.
+    el.file.value = '';
+  });
+
+  function handleFiles(files) {
+    say('Picked ' + files[0].name + ' (' + files.length + ' file(s)).');
+  }
+}());
+</script>
+</body>
+</html>
