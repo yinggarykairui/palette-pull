@@ -570,7 +570,6 @@
       // Rung 2: offscreen field + the old execCommand path.
       try {
         el.sink.value = text;
-        el.sink.removeAttribute('disabled');
         el.sink.focus({ preventScroll: true });
         el.sink.select();
         el.sink.setSelectionRange(0, text.length);
@@ -598,14 +597,23 @@
     el.manualField.value = '';
   }
 
-  var flashTimer = 0;
+  // Only one label reads "copied" at a time. Cancelling the pending timer
+  // is not enough — the label it was going to restore has to be restored
+  // now, or the previous swatch stays stuck on "copied" forever.
+  var flashTimer = 0, flashNode = null, flashText = '';
 
   function flash(node, original) {
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      if (flashNode) { flashNode.textContent = flashText; }
+    }
+    flashNode = node;
+    flashText = original;
     node.textContent = 'copied';
-    if (flashTimer) { clearTimeout(flashTimer); }
     flashTimer = setTimeout(function () {
       node.textContent = original;
       flashTimer = 0;
+      flashNode = null;
     }, 1600);
   }
 
