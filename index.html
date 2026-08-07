@@ -412,6 +412,10 @@
   // mutation, so assistive tech stays silent — dropping the same bad file
   // twice would say nothing the second time. Blank it, then put the text
   // back on a later task so the change is observable.
+  //
+  // Only #live may be treated this way. #live is `sr-only` and absolutely
+  // positioned, so blanking it costs no layout; doing the same to the
+  // visible #message collapses `.message:empty` and jumps the page 59 px.
 
   function writeLive(node, text) {
     if (node.resetTimer) { clearTimeout(node.resetTimer); node.resetTimer = 0; }
@@ -443,7 +447,16 @@
 
   function say(text, isError) {
     el.message.classList.toggle('error', !!(text && isError));
-    writeLive(el.message, text || '');
+    if (text && el.message.textContent === text) {
+      // The same message again — the done-checklist's own "drop the same
+      // unreadable file twice". The visible node is left exactly as it is
+      // and the repeat is announced through the invisible region, which
+      // costs no layout. Blanking #message to force the re-announcement
+      // measured a 0.0202 layout shift per repeat.
+      announce(text);
+    } else {
+      el.message.textContent = text || '';
+    }
     if (text) { setTimeout(function () { keepInView(el.message); }, 70); }
   }
 
