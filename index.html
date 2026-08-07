@@ -248,11 +248,31 @@
     text-align: left;
     background: var(--sw);
     color: var(--fg);
-    /* The border is the same pure ink as the label, so it is >= 4.58:1
-       against its own fill for every sRGB colour. Against paper the pair
-       (border, fill) always leaves one side >= 3.87:1, so the edge of even
-       the palest swatch is visible. */
+    /* Two rings, because one cannot do both jobs. Feasibility first
+       (LESSONS 2026-08-06):
+
+       A single FIXED border colour B can never clear 3:1 against the fill,
+       because the fill is adversary-chosen and F = B is a legal sRGB colour,
+       giving 1.000:1. That pair is arithmetically unsatisfiable, which is why
+       the border was ink-derived. But pure ink inverts at L = 0.1791288, and
+       against paper it measures 1.184:1 when it lands on white and 17.738:1
+       when it lands on black — so two swatches 0.00003 apart in luminance got
+       no edge and a hard hairline, and the row stopped reading as one set.
+
+       Split the two jobs across two rings and both become satisfiable,
+       because their adjacencies are disjoint:
+
+         outer halo -> paper   #7D6A52 (L 0.152772) on #F3EBDD (L 0.836918)
+                               = 4.374:1. Paper is ours, not the image's, so
+                               a fixed colour is enough — and being fixed is
+                               the point: every swatch gets the same edge.
+         inner ink  -> fill    max(black, white) bottoms out at 4.583:1 at
+                               L = 0.1791288, so >= 4.58:1 for every sRGB fill.
+         inner ink  -> halo    white 5.178:1, black 4.055:1.
+
+       Every adjacency clears 3:1; the weakest link is 4.055:1. */
     border: 1px solid var(--fg);
+    box-shadow: 0 0 0 1px var(--rule-strong);
     border-radius: 8px;
     cursor: pointer;
   }
