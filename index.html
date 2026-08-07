@@ -288,15 +288,20 @@
     padding: 0.5rem 0.6rem;
   }
 
-  /* Rung 2 needs a field that is selectable but not seen; display:none and
-     visibility:hidden both make select() a no-op, so move it offscreen. */
+  /* Rung 2 needs text that can be selected but not seen. display:none and
+     visibility:hidden both make it unselectable, so it is a 1x1 transparent
+     box instead. It is a <span>, not a form control: a span cannot take
+     focus, which is what lets it stay legally aria-hidden. */
   #sink {
     position: fixed;
     top: 0; left: 0;
     width: 1px; height: 1px;
-    padding: 0; border: 0; margin: 0;
+    overflow: hidden;
     opacity: 0;
+    white-space: pre;
     pointer-events: none;
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   h2 {
@@ -370,7 +375,7 @@
     </div>
   </section>
 
-  <textarea id="sink" aria-hidden="true" tabindex="-1"></textarea>
+  <span id="sink" aria-hidden="true"></span>
 
   <footer>
     <p>One HTML file. No dependencies, no build step, no network.</p>
@@ -655,11 +660,22 @@
   // Three rungs, each failure caught. The hex is plain visible text on the
   // swatch no matter which rung answers, so nothing is ever unreachable.
 
-  // `origin` is the control the user activated. Rungs 1 and 2 hand focus
-  // back to it; rung 3 deliberately keeps focus in the visible field,
+  // A copy is asynchronous, so it can outlive the palette it was started
+  // from: a writeText that stays pending across a decode resolves onto a row
+  // of swatches that no longer exists. The input path already has a
+  // monotonic token for exactly this; the copy path now carries one too, and
+  // any resolution whose token has moved on is dropped before it touches the
+  // DOM, the live region or focus.
+  var copySeq = 0;
+
+  function invalidateCopies() { copySeq++; }
+
+  // `origin` is the control the user activated. Rungs 1 and 2 never move
+  // focus at all; rung 3 deliberately puts focus in the visible field,
   // because pressing Ctrl+C is the whole point of that rung.
   function copyText(text, origin) {
     hideManual();
+    var token = ++copySeq;
 
     // Rung 1: the async Clipboard API.
     var step1;
@@ -672,28 +688,36 @@
     }
 
     return step1.then(function () {
-      return 'clipboard';
+      return token === copySeq ? 'clipboard' : 'stale';
     }, function () {
-      // Rung 2: offscreen field + the old execCommand path.
+      if (token !== copySeq) { return 'stale'; }
+
+      // Rung 2: select an offscreen span and let the old execCommand copy
+      // the document selection. The earlier version focused a hidden
+      // <textarea> that is aria-hidden — focusing inside an aria-hidden
+      // subtree is an ARIA violation, and it was the node a stale copy
+      // stranded focus on. A span cannot be focused, so nothing moves.
       try {
-        el.sink.value = text;
-        el.sink.focus({ preventScroll: true });
-        el.sink.select();
-        el.sink.setSelectionRange(0, text.length);
-        if (document.execCommand && document.execCommand('copy')) {
-          el.sink.value = '';
-          refocus(origin);
-          return 'execCommand';
-        }
-      } catch (e2) { /* fall through to rung 3 */ }
-      el.sink.value = '';
+        el.sink.textContent = text;
+        var range = document.createRange();
+        range.selectNodeContents(el.sink);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        var copied = !!(document.execCommand && document.execCommand('copy'));
+        sel.removeAllRanges();
+        el.sink.textContent = '';
+        if (copied) { return 'execCommand'; }
+      } catch (e2) {
+        el.sink.textContent = '';   /* fall through to rung 3 */
+      }
 
       // Rung 3: a visible field, left selected, with the keystroke to press.
       // On rung 3 this panel is the *entire* feedback — the swatch does not
       // say "copied" and #message stays empty — so it has to be brought on
-      // screen. preventScroll is right for the 1x1 sink above; here the panel
-      // is scrolled in deliberately, label and all, or a phone user at
-      // 360x640 sees nothing happen at all.
+      // screen. Focus itself must not scroll (that would land the bare field
+      // at the fold edge); the panel is scrolled in deliberately instead,
+      // label and all, or a phone user at 360x640 sees nothing happen.
       try {
         el.manual.hidden = false;
         el.manualField.value = text;
@@ -821,6 +845,7 @@
     // <button> already answers Enter and Space with a click.
     btn.addEventListener('click', function () {
       copyText(color.hex, btn).then(function (rung) {
+        if (rung === 'stale') { return; }   // a newer input replaced this palette
         if (rung === 'manual') {
           // Nothing reached the clipboard. Do not say "copied".
           announce('Could not copy automatically. ' + color.hex +
@@ -844,6 +869,7 @@
     // live textContent, which may currently read "copied".
     var label = copyAllLabel;
     copyText(text, el.copyAll).then(function (rung) {
+      if (rung === 'stale') { return; }   // a newer input replaced this palette
       if (rung === 'manual') {
         announce('Could not copy automatically. The ' + row.length +
           ' hex codes are selected below — press Ctrl+C.');
@@ -957,10 +983,13 @@
   var reqSeq = 0;
 
   // A new input, whatever its outcome, ends the previous one's transient UI:
-  // the Ctrl+C panel and any swatch still reading "copied".
+  // the Ctrl+C panel, any swatch still reading "copied", and any copy still
+  // in flight, whose answer would otherwise land on the palette that
+  // replaced it.
   function clearTransient() {
     hideManual();
     cancelFlash();
+    invalidateCopies();
   }
 
   function reject(text) {
