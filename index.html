@@ -871,9 +871,15 @@
     }
   }
 
+  // Reports whether it just hid the element focus was sitting in. Hiding a
+  // focused node drops focus to <body>, and the next Tab restarts from the
+  // top of the document — past the swatches, into the footer. The caller
+  // that replaces the palette uses this to hand focus somewhere real.
   function hideManual() {
+    var hadFocus = !el.manual.hidden && el.manual.contains(document.activeElement);
     el.manual.hidden = true;
     el.manualField.value = '';
+    return hadFocus;
   }
 
   // Only one control reads "copied" at a time. Cancelling the pending timer
@@ -1011,7 +1017,7 @@
       if (rung === 'manual') {
         announce('Could not copy automatically. ' + (row.length === 1
           ? 'The hex code is selected below'
-          : 'The ' + row.length + ' hex codes are selected below') +
+          : 'The ' + WORDS[row.length] + ' hex codes are selected below') +
           ' — press Ctrl+C.');
         return;
       }
@@ -1019,11 +1025,12 @@
       // already changes and restores.
       flash(el.copyAll, label);
       // A one-colour picture is a real palette, and "Copied 1 hex codes" is
-      // the sentence a screen reader then reads out. The visible button
-      // already says "Copy the hex"; these two announcements agree with it.
+      // the sentence a screen reader then reads out. The visible button says
+      // "Copy the hex" / "Copy all five"; both announcements now match it
+      // word for word, numeral for numeral.
       announce(row.length === 1
         ? 'Copied the hex code.'
-        : 'Copied ' + row.length + ' hex codes.');
+        : 'Copied ' + WORDS[row.length] + ' hex codes.');
     });
   });
 
@@ -1145,9 +1152,10 @@
   // state the user can still see. So the gate is the palette generation, and
   // this is called from the one path that changes it.
   function clearTransient() {
-    hideManual();
+    var hadFocus = hideManual();
     cancelFlash();
     invalidateCopies();
+    return hadFocus;
   }
 
   function reject(text) {
@@ -1183,16 +1191,23 @@
     }).then(function (outcome) {
       if (token !== reqSeq) { return; }   // a newer input already won
       if (outcome.error) { say(messageFor(outcome.error), true); return; }
-      clearTransient();                   // past here the palette is replaced
+      var hadFocus = clearTransient();    // past here the palette is replaced
       say(extra, false);
       showPreview(file);
       render(outcome.result, file);
+      // Focus was in the Ctrl+C panel that just closed. Put it on the new
+      // palette's own control rather than leaving it on <body>.
+      if (hadFocus) { refocus(el.copyAll); }
       var n = outcome.result.colors.length;
       announce('Palette ready: ' + n + (n === 1 ? ' color' : ' colors') +
         ' from ' + file.name + '.' + (extra ? ' ' + extra : ''));
     }).catch(function () {
       if (token !== reqSeq) { return; }
-      say(MSG.unreadable, true);          // palette unchanged, so nothing to clear
+      // Reached either by a throw from the branch above — which has already
+      // replaced the palette and already cleared what it owns — or by one
+      // from the decode chain, which has not touched it. Neither case wants
+      // a second clear: the first has done it, the second has nothing to do.
+      say(MSG.unreadable, true);
     });
   }
 
