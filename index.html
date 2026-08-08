@@ -819,7 +819,12 @@
   // focus at all; rung 3 deliberately puts focus in the visible field,
   // because pressing Ctrl+C is the whole point of that rung.
   function copyText(text, origin) {
-    hideManual();
+    // Re-copying while the Ctrl+C panel is open closes it. If focus was
+    // sitting in it — which is where rung 3 put it — hiding it would drop
+    // focus to <body>, so hand it to the control the user just activated.
+    // A mouse click has already focused that control; an assistive-tech
+    // activation has not.
+    if (hideManual()) { refocus(origin); }
     var token = ++copySeq;
 
     // Rung 1: the async Clipboard API.
@@ -912,11 +917,17 @@
   // as the text to restore.
   function flash(node, original, owner, nameIdle, nameCopied) {
     cancelFlash();
+    // "copied" is a different width from what it replaces, and on the
+    // copy-all button that meant the primary control jumped 133px -> 87px
+    // and back on every use. Pin the width it already had for the duration.
+    var held = node.getBoundingClientRect().width;
     var restore = function () {
+      node.style.minWidth = '';
       node.textContent = original;
       if (owner && nameIdle) { owner.setAttribute('aria-label', nameIdle); }
     };
     flashRestore = restore;
+    if (held > 0) { node.style.minWidth = held + 'px'; }
     node.textContent = 'copied';
     if (owner && nameCopied) { owner.setAttribute('aria-label', nameCopied); }
     flashTimer = setTimeout(function () {
