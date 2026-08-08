@@ -1090,10 +1090,17 @@
   // second one and overwrite the user's most recent action.
   var reqSeq = 0;
 
-  // A new input, whatever its outcome, ends the previous one's transient UI:
-  // the Ctrl+C panel, any swatch still reading "copied", and any copy still
-  // in flight, whose answer would otherwise land on the palette that
-  // replaced it.
+  // Transient UI belongs to the palette on screen, not to the input stream.
+  // An input that *replaces* the palette ends all of it: the Ctrl+C panel is
+  // holding a hex from a row that no longer exists, a swatch still reading
+  // "copied" is about to be re-rendered away, and a copy still in flight
+  // would resolve onto the new row.
+  //
+  // An input that is rejected or fails to decode replaces nothing. The five
+  // swatches stay, the clipboard still holds whatever it holds, and the
+  // Ctrl+C panel is mid-instruction — cancelling any of that is a lie about
+  // state the user can still see. So the gate is the palette generation, and
+  // this is called from the one path that changes it.
   function clearTransient() {
     hideManual();
     cancelFlash();
@@ -1102,7 +1109,6 @@
 
   function reject(text) {
     reqSeq++;             // cancels anything still decoding
-    clearTransient();
     say(text, true);
   }
 
@@ -1133,8 +1139,8 @@
       return { error: new ExtractError('decode') };
     }).then(function (outcome) {
       if (token !== reqSeq) { return; }   // a newer input already won
-      clearTransient();
       if (outcome.error) { say(messageFor(outcome.error), true); return; }
+      clearTransient();                   // past here the palette is replaced
       say(extra, false);
       showPreview(file);
       render(outcome.result, file);
@@ -1143,8 +1149,7 @@
         ' from ' + file.name + '.' + (extra ? ' ' + extra : ''));
     }).catch(function () {
       if (token !== reqSeq) { return; }
-      clearTransient();
-      say(MSG.unreadable, true);
+      say(MSG.unreadable, true);          // palette unchanged, so nothing to clear
     });
   }
 
