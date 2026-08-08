@@ -329,9 +329,15 @@
      touching the fill or its ink: the halo's contrast is against paper,
      which is ours and not the image's, so the cue is identical for every
      swatch of every picture. Pointer devices only — :hover sticks on
-     touch. */
+     touch.
+
+     Not while the swatch is keyboard-focused: the focus ring is 2px of
+     #8A5A2B offset 2px, and that offset is a gap of paper — the only thing
+     separating the ring from the halo, which it meets at 1.13:1. A 3px halo
+     eats the gap, and a focused swatch stops looking focused. Hover is a
+     nicety; the focus indicator is not. */
   @media (hover: hover) {
-    .swatch:hover { box-shadow: 0 0 0 3px var(--rule-strong); }
+    .swatch:hover:not(:focus-visible) { box-shadow: 0 0 0 3px var(--rule-strong); }
   }
 
   /* No opacity, no rgba, no blend anywhere on swatch text: both spans must
