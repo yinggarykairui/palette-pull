@@ -234,6 +234,17 @@
       text-align: center;
     }
     body.has-palette .zone .hint { display: block; }
+
+    /* The rule above matches `body.dragging .zone` for specificity and comes
+       later in the file, so it was re-asserting the idle dashed border and
+       the card fill over the drag cue. With a palette up — the commonest
+       moment to drag a second picture in — the only thing that changed on
+       drag was the colour of a 1 px hairline. Restate the cue at higher
+       specificity so dropping again looks as alive as dropping the first. */
+    body.has-palette.dragging .zone {
+      border-style: solid;
+      background: #fff;
+    }
   }
 
   figure { margin: 0; }
