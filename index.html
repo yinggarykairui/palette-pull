@@ -1049,9 +1049,8 @@
       // already changes and restores.
       flash(el.copyAll, label);
       // A one-colour picture is a real palette, and "Copied 1 hex codes" is
-      // the sentence a screen reader then reads out. The visible button says
-      // "Copy the hex" / "Copy all five"; both announcements now match it
-      // word for word, numeral for numeral.
+      // the sentence a screen reader then reads out. The button spells its
+      // count ("Copy all five"), so these spell theirs too.
       announce(row.length === 1
         ? 'Copied the hex code.'
         : 'Copied ' + WORDS[row.length] + ' hex codes.');
@@ -1074,7 +1073,11 @@
     folder: 'That is a folder. Drop a single image file instead.',
     link: 'That is a link, not a file. Save the image first, then drop the saved file.',
     nothing: 'Nothing to read there. Drop an image file, or press Choose an image.',
-    transparent: 'That image has no opaque pixels, so there is no color to pull.',
+    // Not "no opaque pixels" — the histogram skips anything under 50%%
+    // alpha, so a clearly visible 40%%-opaque image hit this message and was
+    // told something the user could see was false.
+    transparent: 'That image is too transparent to read \u2014 every pixel is ' +
+      'under half opaque, so there is no color to pull.',
     'zero-size': 'That image reports no width or height.'
   };
 
