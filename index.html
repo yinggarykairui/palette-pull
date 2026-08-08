@@ -256,16 +256,25 @@
 
   /* ---- swatches ---------------------------------------------------- */
   /* One per row at every width, so the phone layout is the layout. One per
-     row only stays readable while the row is about as wide as a phone,
-     though: at a 640 px window an uncapped bar put the hex and the share
-     463 px apart. The column is capped so the pair stays a pair. */
+     row only stays readable while the label pair stays a pair: at a 640 px
+     window a full-width bar with the hex hard left and the share hard right
+     put them 463 px apart.
 
-  .palette { max-width: 24rem; }
+     Capping the column at 24rem fixed that and broke the page's left edge
+     instead — the drop zone and the footer rule still spanned the container
+     while the bars stopped short, a notch measured at 84 px / 224 px / 319 px
+     at 500 / 640 / 735 px and 64 px from 1024 px up. So the pair is held
+     together directly and the bar spans its column at every width: the two
+     labels are clustered at the left, and the hex — monospace, always seven
+     characters — reserves a fixed inline size, which lines the shares up into
+     a column of their own. Nothing is capped, so nothing is ragged. */
+
+  .sw-hex { min-width: 8ch; }
 
   .swatch {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--s3);
     width: 100%;
     min-height: 56px;
