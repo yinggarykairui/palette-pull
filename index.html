@@ -313,6 +313,16 @@
     cursor: pointer;
   }
 
+  /* The whole bar copies, and most of it is unlabelled colour, so the
+     pointer needs an answer. Thicken the fixed outer halo rather than
+     touching the fill or its ink: the halo's contrast is against paper,
+     which is ours and not the image's, so the cue is identical for every
+     swatch of every picture. Pointer devices only — :hover sticks on
+     touch. */
+  @media (hover: hover) {
+    .swatch:hover { box-shadow: 0 0 0 3px var(--rule-strong); }
+  }
+
   /* No opacity, no rgba, no blend anywhere on swatch text: both spans must
      rasterise to exactly #000 or exactly #fff. */
   .sw-hex {
@@ -321,7 +331,13 @@
     letter-spacing: 0.02em;
   }
 
+  /* tabular-nums lines up digits of equal count; it cannot line up "9.2%"
+     with "39.8%". Reserving the widest share ("100.0%") and setting the text
+     right makes the shares a real column — which is what the swatch comment
+     above claims they are. */
   .sw-meta {
+    min-width: 6ch;
+    text-align: right;
     font-size: var(--t-small);
     font-variant-numeric: tabular-nums;
   }
