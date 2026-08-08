@@ -164,8 +164,14 @@
     color: var(--ink-soft);
   }
 
-  /* Drag-anywhere: the whole page is the target, so the cue is page-wide. */
-  body.dragging .zone {
+  /* Drag-anywhere: the whole page is the target, so the cue is page-wide.
+
+     Not once a palette exists, though — below 46rem the rule above has
+     collapsed the zone to the bare picker, no padding and no border, and
+     filling a zero-padding box white draws an empty slab beside the button
+     with nothing in it. The desktop block restates the cue properly for the
+     widths where the zone is still a box. */
+  body.dragging:not(.has-palette) .zone {
     border-color: var(--ink);
     border-style: solid;
     background: #fff;
@@ -242,6 +248,7 @@
        drag was the colour of a 1 px hairline. Restate the cue at higher
        specificity so dropping again looks as alive as dropping the first. */
     body.has-palette.dragging .zone {
+      border-color: var(--ink);
       border-style: solid;
       background: #fff;
     }
