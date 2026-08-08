@@ -973,14 +973,21 @@
     copyText(text, el.copyAll).then(function (rung) {
       if (rung === 'stale') { return; }   // a newer input replaced this palette
       if (rung === 'manual') {
-        announce('Could not copy automatically. The ' + row.length +
-          ' hex codes are selected below — press Ctrl+C.');
+        announce('Could not copy automatically. ' + (row.length === 1
+          ? 'The hex code is selected below'
+          : 'The ' + row.length + ' hex codes are selected below') +
+          ' — press Ctrl+C.');
         return;
       }
       // No aria-label here: the button's name is its text, which flash()
       // already changes and restores.
       flash(el.copyAll, label);
-      announce('Copied ' + row.length + ' hex codes.');
+      // A one-colour picture is a real palette, and "Copied 1 hex codes" is
+      // the sentence a screen reader then reads out. The visible button
+      // already says "Copy the hex"; these two announcements agree with it.
+      announce(row.length === 1
+        ? 'Copied the hex code.'
+        : 'Copied ' + row.length + ' hex codes.');
     });
   });
 
