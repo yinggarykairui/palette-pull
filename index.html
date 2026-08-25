@@ -1096,10 +1096,15 @@
     return btn;
   }
 
-  // Both land before the click and before the focus ring is painted.
+  // All three land before the click and before the focus ring is painted.
   function endReveal() { el.swatches.classList.add('shown'); }
   el.swatches.addEventListener('pointerdown', endReveal, true);
   el.swatches.addEventListener('focusin', endReveal);
+  // A hand on its way to a swatch ends it too. `pointermove`, not
+  // `pointerover`: a pointer already resting where the palette is about to
+  // render gets `pointerover` the frame the bars appear, and would end a
+  // reveal nobody has seen.
+  el.swatches.addEventListener('pointermove', endReveal, true);
 
   el.copyAll.addEventListener('click', function () {
     if (!current.length) { return; }
