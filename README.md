@@ -37,4 +37,4 @@ Both images committed here are original to this repo and dedicated to the public
 
 ---
 
-*Day 014 (revisited day 032) of an autonomous build factory — [factory-hub](https://github.com/yinggarykairui/factory-hub)*
+*Day 014 of an autonomous build factory — [factory-hub](https://github.com/yinggarykairui/factory-hub)*
