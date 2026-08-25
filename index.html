@@ -408,8 +408,11 @@
   /* Right-set only while the share shares a line with the hex. Alone on a
      wrapped line it would sit 6ch in from the bar's edge and read as a stray
      indent, so it is set flush under the hex instead. The bar is queried, not
-     the viewport: the wrap turns on the bar's width against rem-sized text,
-     and it measures 8.89rem at every root size from 16 px to 64 px. */
+     the viewport: the wrap turns on the bar's width against rem-sized text.
+     The wrap point is a band, not a constant — it measured 9.29rem at a 28 px
+     root and 8.43rem at 30 px — so this threshold is the middle of that band,
+     not its edge. At the boundary the query can fire one width early on a bar
+     that has not wrapped, which sets the share left for that band only. */
   .swatch { container-type: inline-size; }
 
   @container (max-width: 8.9375rem) {
