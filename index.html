@@ -234,9 +234,16 @@
     .fade { animation: none; }
   }
 
+  /* minmax(0, 1fr), not 1fr: a bare `1fr` track floors at its own
+     min-content, so at 200 % text zoom the swatch row pushed the track
+     7 px wider than the viewport and the whole page scrolled sideways.
+     The desktop rule below has always used minmax(0, ...); only the base
+     rule was short. This is half of the fix — on its own it moves the
+     overflow inside the swatch and clips a hex. The other half is
+     `.swatch { flex-wrap: wrap }`. */
   .cols {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s6);
   }
 
@@ -310,6 +317,12 @@
 
   .swatch {
     display: flex;
+    /* The other half of the 200 % zoom fix. When the hex and the share no
+       longer fit side by side the share drops to a second line inside the
+       bar, which grows past its 56 px floor — nothing is clipped, nothing is
+       truncated, and no ellipsis is needed. At a 16 px root the pair is
+       ~139 px inside a ~302 px bar at 360 px, so the wrap never fires. */
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
     gap: var(--s3);
