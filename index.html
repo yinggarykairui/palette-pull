@@ -179,10 +179,7 @@
 
   /* ---- messages ---------------------------------------------------- */
 
-  /* A message is a strip the page has to make room for, and at 360x640 the
-     room comes out of the fold budget below it. Vertical padding is the
-     smallest step that still reads as a block, and the palette closes up
-     against a message rather than keeping its full standalone gap. */
+  /* This strip is paid for out of the 360x640 fold budget below it. */
   .message {
     margin: var(--s3) 0 0;
     padding: var(--s2) var(--s3);
@@ -214,16 +211,13 @@
   .result[hidden] { display: none; }
 
   /* ---- empty state ------------------------------------------------- */
-  /* Same top margin as .result, because it stands in the same slot: the
-     page reads the same before and after a picture arrives. It never shares
-     the screen with a palette — once one exists it has been answered. */
+  /* Stands in .result's slot, and never shares the screen with one. */
 
   .intro { margin-top: var(--s6); }
 
   body.has-palette .intro { display: none; }
 
-  /* rem, not the body's absolute 16px: at 200 % text zoom every other
-     line on the page grew and these did not. */
+  /* rem, not the body's absolute 16px, or text zoom skips this block. */
   .intro ul {
     margin: 0;
     padding-left: var(--s6);
@@ -239,36 +233,23 @@
 
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-  /* The palette arrives as a row rather than a slab: the same 180 ms fade,
-     offset 45 ms per swatch from an inline `--i` the renderer sets. Last
-     delay is 4 x 45 = 180 ms, so the whole reveal is over inside 360 ms.
-     `both` holds the swatch at opacity 0 through its delay; it does not
-     hold the pointer, so a click during the reveal copies as it always did. */
+  /* The same fade, offset 45 ms per inline `--i`: over inside 360 ms. */
   .swatch {
     animation: fade 180ms ease-out both;
     animation-delay: calc(var(--i) * 45ms);
   }
 
-  /* A swatch is focusable and clickable through its own delay, so a Tab or
-     a fast click could land on one still at opacity 0. Reaching for the
-     palette ends the reveal for the whole row at once. */
+  /* Nothing may land on a bar still at opacity 0. */
   #swatches.shown .swatch { animation: none; opacity: 1; }
 
-  /* Motion off means off from t = 0, not merely un-animated: without the
-     opacity here `animation: none` would drop the `both` fill and leave the
-     swatches at whatever the keyframes were holding. */
+  /* Off from t = 0: `animation: none` alone drops the `both` fill. */
   @media (prefers-reduced-motion: reduce) {
     .fade { animation: none; }
     .swatch { animation: none; opacity: 1; }
   }
 
-  /* minmax(0, 1fr), not 1fr: a bare `1fr` track floors at its own
-     min-content, so at 200 % text zoom the swatch row pushed the track
-     7 px wider than the viewport and the whole page scrolled sideways.
-     The desktop rule below has always used minmax(0, ...); only the base
-     rule was short. This is half of the fix — on its own it moves the
-     overflow inside the swatch and clips a hex. The other half is
-     `.swatch { flex-wrap: wrap }`. */
+  /* minmax(0, 1fr): a bare track floors at min-content, which cost 7 px of
+     sideways scroll at 200 % zoom. `.swatch { flex-wrap }` is the other half. */
   .cols {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -345,17 +326,11 @@
 
   .swatch {
     display: flex;
-    /* The other half of the 200 % zoom fix. When the hex and the share no
-       longer fit side by side the share drops to a second line inside the
-       bar, which grows past its 56 px floor — nothing is clipped, nothing is
-       truncated, and no ellipsis is needed. At a 16 px root the pair is
-       ~139 px inside a ~302 px bar at 360 px, so the wrap never fires. */
+    /* At 200 % zoom the share drops a line rather than clip. Never at 16 px. */
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
-    /* Column gap only. A row gap is spacing between two things side by
-       side; once the share drops to a second line the same value reads as
-       a hole in the middle of the bar. */
+    /* Column gap only: on a wrapped bar a row gap is a hole, not spacing. */
     column-gap: var(--s3);
     row-gap: 0;
     width: 100%;
@@ -484,10 +459,7 @@
     user-select: text;
   }
 
-  /* The affordance line rides the Palette eyebrow's row rather than
-     stacking under it: a second stacked line costs ~21 px, and the 360x640
-     fold budget that `ab9a156` spent getting "Copy all five" above the fold
-     has no 21 px to give. It wraps to its own line only when it must. */
+  /* The cue rides the eyebrow's row: stacking it costs ~21 px of fold. */
   .palette-head {
     display: flex;
     flex-wrap: wrap;
@@ -1086,8 +1058,7 @@
     btn.className = 'swatch';
     btn.style.setProperty('--sw', color.hex);
     btn.style.setProperty('--fg', fg);
-    // Position in the row, read by the stagger's animation-delay. Unitless,
-    // because calc() multiplies it by 45ms.
+    // Unitless: calc() multiplies it by 45ms for the stagger's delay.
     btn.style.setProperty('--i', String(index));
     // The label overrides the inner text for assistive tech, so it has to be
     // rewritten when the swatch says "copied" or the change is inaudible.
@@ -1123,8 +1094,7 @@
     return btn;
   }
 
-  // Whichever way a hand or a Tab arrives, it arrives before the click and
-  // before the focus ring is painted, so nothing lands on an invisible bar.
+  // Both land before the click and before the focus ring is painted.
   function endReveal() { el.swatches.classList.add('shown'); }
   el.swatches.addEventListener('pointerdown', endReveal, true);
   el.swatches.addEventListener('focusin', endReveal);
@@ -1163,8 +1133,7 @@
   var MAX_BYTES = 50 * 1024 * 1024;
 
   var MSG = {
-    // Byte-identical format list to the one in `.hint`; there are exactly
-    // two copies of it in the file and no third.
+    // Byte-identical format list to `.hint`'s; two copies in the file, no third.
     decode: 'That file could not be read as an image. ' +
       'Try a JPEG, PNG, GIF, WebP or SVG.',
     unreadable: 'That image could not be read.',
