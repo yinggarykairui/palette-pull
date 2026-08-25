@@ -207,6 +207,25 @@
 
   .result[hidden] { display: none; }
 
+  /* ---- empty state ------------------------------------------------- */
+  /* Same top margin as .result, because it stands in the same slot: the
+     page reads the same before and after a picture arrives. It never shares
+     the screen with a palette — once one exists it has been answered. */
+
+  .intro { margin-top: var(--s6); }
+
+  body.has-palette .intro { display: none; }
+
+  .intro ul {
+    margin: 0;
+    padding-left: var(--s6);
+    max-width: 40rem;
+  }
+
+  .intro li { margin-bottom: var(--s2); }
+
+  .intro li:last-child { margin-bottom: 0; }
+
   .fade { animation: fade 180ms ease-out both; }
 
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -468,6 +487,16 @@
 
   <p class="message" id="message" role="status" aria-live="polite"></p>
   <p class="sr-only" id="live" role="status" aria-live="polite"></p>
+
+  <section class="intro" id="intro" aria-labelledby="intro-label">
+    <h2 id="intro-label">What you get</h2>
+    <ul>
+      <li>Five swatches &mdash; the colors the picture is mostly made of, most common first.</li>
+      <li>A hex code on each one, and the share of the picture it covers.</li>
+      <li>Click any swatch to copy its hex, or copy the whole row at once.</li>
+      <li>The same picture gives the same five hexes every time.</li>
+    </ul>
+  </section>
 
   <section class="result" id="result" hidden>
     <div class="cols">
