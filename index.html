@@ -179,9 +179,13 @@
 
   /* ---- messages ---------------------------------------------------- */
 
+  /* A message is a strip the page has to make room for, and at 360x640 the
+     room comes out of the fold budget below it. Vertical padding is the
+     smallest step that still reads as a block, and the palette closes up
+     against a message rather than keeping its full standalone gap. */
   .message {
-    margin: var(--s4) 0 0;
-    padding: var(--s3);
+    margin: var(--s3) 0 0;
+    padding: var(--s2) var(--s3);
     border-left: 3px solid var(--rule-strong);
     background: var(--card);
     color: var(--ink);
@@ -200,6 +204,8 @@
   }
 
   .message:empty { display: none; }
+
+  #message:not(:empty) ~ .result { margin-top: var(--s3); }
 
   /* ---- results ----------------------------------------------------- */
 
