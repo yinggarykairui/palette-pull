@@ -1123,7 +1123,10 @@
   var MAX_BYTES = 50 * 1024 * 1024;
 
   var MSG = {
-    decode: 'That file could not be read as an image.',
+    // Byte-identical format list to the one in `.hint`; there are exactly
+    // two copies of it in the file and no third.
+    decode: 'That file could not be read as an image. ' +
+      'Try a JPEG, PNG, GIF, WebP or SVG.',
     unreadable: 'That image could not be read.',
     empty: 'That file is empty — 0 bytes.',
     // A dropped folder arrives as a 0-byte File with no MIME type wherever
