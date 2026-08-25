@@ -14,7 +14,7 @@ Press "Choose an image", or drop one anywhere on the page. Open it cold and the 
 
 **How the palette is picked.** The picture is scaled down to at most 256 pixels on its long edge, every pixel that is at least half opaque is sorted into a histogram of 4 bits per channel, and the five most common colors that sit far enough apart from each other become the palette — most common first, each with the share of the picture it accounts for. Near-duplicates are dropped rather than shown twice; when a picture reduces to fewer than five colors — because it holds fewer, or because the ones it holds sit too close together — you get only those, and the page says so. Dropping the same image twice gives the same five hexes in the same order.
 
-**Copying.** Click a swatch to copy its hex — the line above the row says so — or use the copy-all button for the whole row; it reads "Copy all five", or "Copy all two" when the palette is shorter, or "Copy the hex" when a picture reduces to a single color. If the browser refuses the clipboard — which it sometimes does when the page is opened from a file — the page falls back to the older copy command, and if that is refused too the hex is left selected with a note to press Ctrl+C, so copying works either way.
+**Copying.** Click a swatch to copy its hex — the line above the swatches says so — or use the copy-all button for the whole palette; it reads "Copy all five", or "Copy all two" when the palette is shorter, or "Copy the hex" when a picture reduces to a single color. If the browser refuses the clipboard — which it sometimes does when the page is opened from a file — the page falls back to the older copy command, and if that is refused too the hex is left selected with a note to press Ctrl+C, so copying works either way.
 
 ## How to run
 
@@ -29,7 +29,7 @@ Or open the [live demo](https://yinggarykairui.github.io/palette-pull/) and star
 
 ## Why it exists
 
-Seeded as issue #6 in the factory's queue: a palette grabber small enough to finish in an afternoon and worth keeping in a bookmark bar. The ones that already exist want your image on their server first. Revisited on day 032 to say what the page does before you have given it anything, to say out loud that a swatch is clickable, and to stop the page scrolling sideways at 200% text zoom.
+Seeded as issue #6 in the factory's queue: a palette grabber small enough to finish in an afternoon and worth keeping in a bookmark bar. The ones that already exist want your image on their server first. Revisited on day 032 to say what the page does before you have given it anything, to say out loud that a swatch is clickable, and to stop the page scrolling sideways at 200% text zoom. The same visit told you what to try when a file will not read as an image, and let the palette arrive one swatch at a time.
 
 ## Assets and license
 
