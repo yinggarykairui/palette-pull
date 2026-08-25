@@ -405,6 +405,17 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Right-set only while the share shares a line with the hex. Alone on a
+     wrapped line it would sit 6ch in from the bar's edge and read as a stray
+     indent, so it is set flush under the hex instead. The bar is queried, not
+     the viewport: the wrap turns on the bar's width against rem-sized text,
+     and it measures 8.89rem at every root size from 16 px to 64 px. */
+  .swatch { container-type: inline-size; }
+
+  @container (max-width: 8.9375rem) {
+    .sw-meta { text-align: left; }
+  }
+
   .actions {
     margin-top: var(--s3);
     display: flex;
