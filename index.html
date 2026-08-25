@@ -216,10 +216,13 @@
 
   body.has-palette .intro { display: none; }
 
+  /* rem, not the body's absolute 16px: at 200 % text zoom every other
+     line on the page grew and these did not. */
   .intro ul {
     margin: 0;
     padding-left: var(--s6);
     max-width: 40rem;
+    font-size: var(--t-body);
   }
 
   .intro li { margin-bottom: var(--s2); }
