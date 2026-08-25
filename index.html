@@ -439,6 +439,22 @@
     user-select: text;
   }
 
+  /* The affordance line rides the Palette eyebrow's row rather than
+     stacking under it: a second stacked line costs ~21 px, and the 360x640
+     fold budget that `ab9a156` spent getting "Copy all five" above the fold
+     has no 21 px to give. It wraps to its own line only when it must. */
+  .palette-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s1) var(--s3);
+    margin-bottom: var(--s2);
+  }
+
+  .palette-head h2 { margin-bottom: 0; }
+
+  .palette-head .hint { margin-top: 0; }
+
   h2 {
     font-size: var(--t-eyebrow);
     font-weight: 600;
@@ -506,7 +522,10 @@
         <figcaption id="caption"></figcaption>
       </figure>
       <div class="palette">
-        <h2>Palette</h2>
+        <div class="palette-head">
+          <h2>Palette</h2>
+          <p class="hint" id="swatch-cue">Click any swatch to copy its hex.</p>
+        </div>
         <div id="swatches"></div>
         <p class="note" id="note"></p>
         <div class="actions">
