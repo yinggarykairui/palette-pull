@@ -243,6 +243,11 @@
     animation-delay: calc(var(--i) * 45ms);
   }
 
+  /* A swatch is focusable and clickable through its own delay, so a Tab or
+     a fast click could land on one still at opacity 0. Reaching for the
+     palette ends the reveal for the whole row at once. */
+  #swatches.shown .swatch { animation: none; opacity: 1; }
+
   /* Motion off means off from t = 0, not merely un-animated: without the
      opacity here `animation: none` would drop the `both` fill and leave the
      swatches at whatever the keyframes were holding. */
@@ -1025,6 +1030,7 @@
 
     current = result.colors;
     el.swatches.textContent = '';
+    el.swatches.classList.remove('shown');
 
     for (var i = 0; i < current.length; i++) {
       el.swatches.appendChild(swatchNode(current[i], i));
@@ -1106,6 +1112,12 @@
 
     return btn;
   }
+
+  // Whichever way a hand or a Tab arrives, it arrives before the click and
+  // before the focus ring is painted, so nothing lands on an invisible bar.
+  function endReveal() { el.swatches.classList.add('shown'); }
+  el.swatches.addEventListener('pointerdown', endReveal, true);
+  el.swatches.addEventListener('focusin', endReveal);
 
   el.copyAll.addEventListener('click', function () {
     if (!current.length) { return; }
