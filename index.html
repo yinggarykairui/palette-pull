@@ -975,9 +975,14 @@
   }
 
   // Reports whether it just hid the element focus was sitting in. Hiding a
-  // focused node drops focus to <body>, and the next Tab restarts from the
-  // top of the document — past the swatches, into the footer. The caller
-  // that replaces the palette uses this to hand focus somewhere real.
+  // focused node drops focus to <body>, and the next Tab does not restart at
+  // the top of the document: Chromium keeps the sequential-focus navigation
+  // starting point where the hidden node was, so Tab lands on the footer
+  // "Source" link — the node right after #manual-field in DOM order (#file,
+  // the five swatches, #copy-all, #manual-field, the footer link). Getting
+  // back to #file from there takes three Tabs, the second of which leaves the
+  // document. The caller that replaces the palette uses this to hand focus
+  // somewhere real.
   function hideManual() {
     var hadFocus = !el.manual.hidden && el.manual.contains(document.activeElement);
     el.manual.hidden = true;
@@ -1019,9 +1024,11 @@
   //
   // The control that opened the panel is remembered so Escape can hand focus
   // back to it: hiding the node focus is sitting in drops focus to <body>, and
-  // the next Tab then restarts at the top of the document. Only when focus was
-  // actually inside the panel — Escape pressed from somewhere else must not
-  // yank the caret across the page.
+  // the next Tab then continues from where the hidden field was — into the
+  // footer link, not back at the top of the document (hideManual()'s comment
+  // carries the measurement). Only when focus was actually inside the panel —
+  // Escape pressed from somewhere else must not yank the caret across the
+  // page.
   var manualOrigin = null;
 
   function dismissManual() {
