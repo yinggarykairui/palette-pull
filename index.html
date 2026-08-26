@@ -568,7 +568,7 @@
           <button type="button" class="btn" id="copy-all">Copy all five</button>
         </div>
         <div id="manual" hidden>
-          <label for="manual-field" id="manual-label">Press Ctrl+C (⌘C on a Mac) to copy the selected text.</label>
+          <label for="manual-field" id="manual-label">Press Ctrl+C (⌘C on a Mac) to copy the selected text. Press Escape, or click outside, to close.</label>
           <input type="text" id="manual-field" readonly>
         </div>
       </div>
@@ -953,6 +953,7 @@
       // at the fold edge); the panel is scrolled in deliberately instead,
       // label and all, or a phone user at 360x640 sees nothing happen.
       try {
+        manualOrigin = origin;
         el.manual.hidden = false;
         el.manualField.value = text;
         el.manualField.focus({ preventScroll: true });
@@ -981,8 +982,44 @@
     var hadFocus = !el.manual.hidden && el.manual.contains(document.activeElement);
     el.manual.hidden = true;
     el.manualField.value = '';
+    manualOrigin = null;
     return hadFocus;
   }
+
+  // Nothing used to take the panel away. It is rung 3's entire feedback, so it
+  // has to stay until the user is done with it — but "until the user is done"
+  // was implemented as "until a new image replaces the palette", which left a
+  // filled text field and an instruction parked under the swatches for the
+  // rest of the session. Escape closes it, and so does a pointer landing
+  // anywhere outside it; #manual-label says both, because a panel you can
+  // dismiss and are not told you can dismiss is still stuck.
+  //
+  // The control that opened the panel is remembered so Escape can hand focus
+  // back to it: hiding the node focus is sitting in drops focus to <body>, and
+  // the next Tab then restarts at the top of the document. Only when focus was
+  // actually inside the panel — Escape pressed from somewhere else must not
+  // yank the caret across the page.
+  var manualOrigin = null;
+
+  function dismissManual() {
+    var back = manualOrigin;
+    if (hideManual()) { refocus(back); }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    // 'Esc' is the old-Edge/IE spelling; both, so one keypress is enough.
+    if (e.key === 'Escape' || e.key === 'Esc') { dismissManual(); }
+  });
+
+  // Capture phase, and gated on the panel already being open. The pointerdown
+  // that *opens* the panel arrives before its own click, while the panel is
+  // still hidden, so this cannot close what that click is about to open.
+  // Focus is left alone here: the pointer is already choosing where it goes,
+  // and moving it first would only be overridden by the click that follows.
+  document.addEventListener('pointerdown', function (e) {
+    if (el.manual.hidden || el.manual.contains(e.target)) { return; }
+    hideManual();
+  }, true);
 
   // Only one control reads "copied" at a time. Cancelling the pending timer
   // is not enough — whatever it was going to restore has to be restored
