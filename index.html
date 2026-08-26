@@ -450,6 +450,11 @@
     margin-bottom: var(--s1);
   }
 
+  /* The dismissal note is a sibling the field only *describes* itself with.
+     It used to be a second sentence inside the <label for>, which made it
+     part of the control's accessible name, read in full on every focus. */
+  #manual-hint { margin-top: var(--s1); }
+
   #manual-field {
     width: 100%;
     min-height: 44px;
@@ -568,8 +573,9 @@
           <button type="button" class="btn" id="copy-all">Copy all five</button>
         </div>
         <div id="manual" hidden>
-          <label for="manual-field" id="manual-label">Press Ctrl+C (⌘C on a Mac) to copy the selected text. Press Escape, or click outside, to close.</label>
-          <input type="text" id="manual-field" readonly>
+          <label for="manual-field" id="manual-label">Press Ctrl+C (⌘C on a Mac) to copy the selected text.</label>
+          <input type="text" id="manual-field" readonly aria-describedby="manual-hint">
+          <p class="hint" id="manual-hint">Press Escape to close.</p>
         </div>
       </div>
     </div>
@@ -990,9 +996,14 @@
   // has to stay until the user is done with it — but "until the user is done"
   // was implemented as "until a new image replaces the palette", which left a
   // filled text field and an instruction parked under the swatches for the
-  // rest of the session. Escape closes it, and so does a click outside it;
-  // the panel says so, because a panel you can dismiss and are not told you
-  // can dismiss is still stuck.
+  // rest of the session. Escape closes it, and so does a click outside it.
+  // #manual-hint documents only Escape — a panel you can dismiss and are not
+  // told you can dismiss is still stuck, and Escape is the half that is true
+  // of every target. A click on a swatch or on the copy button does land
+  // outside the panel and does close it, but that control's own copy opens it
+  // again on the new text, so "click outside to close" is false for the two
+  // controls a reader is most likely to try it on. The pointer path is left
+  // as an undocumented convenience rather than as a promise that fails.
   //
   // The control that opened the panel is remembered so Escape can hand focus
   // back to it: hiding the node focus is sitting in drops focus to <body>, and
