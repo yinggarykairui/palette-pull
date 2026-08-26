@@ -57,11 +57,16 @@
 
   html, body { margin: 0; padding: 0; }
 
+  /* This size is a rem, never a px. Everything that does not set its own size
+     inherits it, and two things that never did are #copy-all (.btn is
+     `font: inherit`) and the header's description — so an absolute 16px here
+     made exactly those two ignore the reader's font setting while the h1, the
+     hexes, the hints and the footer all grew around them. WCAG 1.4.4. */
   body {
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font);
-    font-size: 16px;
+    font-size: var(--t-body);
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
   }
@@ -217,7 +222,7 @@
 
   body.has-palette .intro { display: none; }
 
-  /* rem, not the body's absolute 16px, or text zoom skips this block. */
+  /* rem, like body's own size, so text zoom reaches this block too. */
   .intro ul {
     margin: 0;
     padding-left: var(--s6);
