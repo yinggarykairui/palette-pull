@@ -450,11 +450,6 @@
     margin-bottom: var(--s1);
   }
 
-  /* The dismissal note is a sibling the field only *describes* itself with.
-     It used to be a second sentence inside the <label for>, which made it
-     part of the control's accessible name, read in full on every focus. */
-  #manual-hint { margin-top: var(--s1); }
-
   #manual-field {
     width: 100%;
     min-height: 44px;
@@ -574,8 +569,7 @@
         </div>
         <div id="manual" hidden>
           <label for="manual-field" id="manual-label">Press Ctrl+C (⌘C on a Mac) to copy the selected text.</label>
-          <input type="text" id="manual-field" readonly aria-describedby="manual-hint">
-          <p class="hint" id="manual-hint">Press Escape to close.</p>
+          <input type="text" id="manual-field" readonly>
         </div>
       </div>
     </div>
@@ -997,13 +991,31 @@
   // was implemented as "until a new image replaces the palette", which left a
   // filled text field and an instruction parked under the swatches for the
   // rest of the session. Escape closes it, and so does a click outside it.
-  // #manual-hint documents only Escape — a panel you can dismiss and are not
-  // told you can dismiss is still stuck, and Escape is the half that is true
-  // of every target. A click on a swatch or on the copy button does land
-  // outside the panel and does close it, but that control's own copy opens it
-  // again on the new text, so "click outside to close" is false for the two
-  // controls a reader is most likely to try it on. The pointer path is left
-  // as an undocumented convenience rather than as a promise that fails.
+  //
+  // The panel is dismissable two ways and documents neither, on purpose. Two
+  // cycles went into the sentence that would say so, and both of them made the
+  // panel worse. Inside the <label for> it became part of the field's
+  // accessible name, read out in full on every focus, and pushed the field off
+  // the fold above 250% text zoom. Moved out to a described-by sibling it fixed
+  // both of those and made the visible block larger than either predecessor —
+  // measured at 360px wide with the clipboard refused, 115px at root 16 and
+  // 297px at root 32, against 90px and 205px with no sentence at all — while
+  // opening a trap door: clicking the sentence, which on a touch screen is the
+  // most natural thing on the panel to touch, cleared the document selection
+  // and dropped focus to <body>, leaving the label still promising "the
+  // selected text" with nothing selected and nothing saying so. And the only
+  // dismissal short enough to fit named a key phones do not have, on the device
+  // most likely to reach rung 3 at all; the gesture that does work there, a tap
+  // outside, is the one no short true sentence covers, because a tap on a
+  // swatch or on the copy button lands outside the panel and that control's own
+  // copy reopens it on the new text.
+  //
+  // So the sentence is gone rather than rewritten a third time: the defect
+  // survived two cycles and MANUAL.md §7.4 scopes the feature out instead of
+  // spending another one on it. Both dismissals still work. Do not attempt a
+  // third wording here — the shape that would actually solve this is a visible
+  // close control, which is new scope and needs a spec line, not a polish-cycle
+  // fix.
   //
   // The control that opened the panel is remembered so Escape can hand focus
   // back to it: hiding the node focus is sitting in drops focus to <body>, and
@@ -1037,8 +1049,8 @@
   //
   // Clicking a swatch or the copy button is not a dismissal even so: the panel
   // closes here and that control's own copy opens it again on the new text.
-  // Only Escape closes it from everywhere, which is why #manual-hint promises
-  // only Escape.
+  // Only Escape closes it from every target, which is why no sentence short
+  // enough to sit on the panel could ever describe this path honestly.
   //
   // Focus has already moved by now — the click put it on whatever it landed
   // on, or on <body> when that was not focusable, which is most of this page.
