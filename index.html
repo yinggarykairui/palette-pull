@@ -862,6 +862,20 @@
       if (b2.share !== a.share) { return b2.share - a.share; }
       return a.pick - b2.pick;
     });
+
+    // Drop any colour that covers a vanishing share — fewer than 0.05% of the
+    // opaque pixels are nearest it, so its share rounds to 0.0%. The ΔE spread
+    // can take a bin that is visibly distinct yet owns almost none of the image
+    // (edge antialiasing, JPEG ringing): shown, it reads as a colour the
+    // picture "is mostly made of" that in fact covers none of it, labelled a
+    // literal 0.0%, and "Copy all" still puts it on the clipboard. A dropped
+    // colour contributed 0 tenths, so the survivors still sum to exactly 1000;
+    // the top bin alone holds >= 1000/5 = 200 tenths, so one always survives
+    // and the palette is never emptied. This is the same "never pad" intent as
+    // the spread loop above, applied after the shares are known.
+    var kept = out.filter(function (c) { return c.share > 0; });
+    if (kept.length) { out = kept; }
+
     return {
       colors: out, sampled: opaque,
       width: w, height: h,
