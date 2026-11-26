@@ -12,7 +12,7 @@ Drop an image and get the five colors it is mostly made of, with hex codes you c
 
 Press "Choose an image", or drop one anywhere on the page. Open it cold and the page first says what it is about to give you — four bullets that go away the moment a palette takes their place.
 
-**How the palette is picked.** The picture is scaled down to at most 256 pixels on its long edge, every pixel that is at least half opaque is sorted into a histogram of 4 bits per channel, and the five most common colors that sit far enough apart from each other become the palette — most common first, each with the share of the picture it accounts for. Near-duplicates are dropped rather than shown twice; when a picture reduces to fewer than five colors — because it holds fewer, or because the ones it holds sit too close together — you get only those, and the page says so. Dropping the same image twice gives the same five hexes in the same order.
+**How the palette is picked.** The picture is scaled down to at most 256 pixels on its long edge, every pixel that is at least half opaque is sorted into a histogram of 4 bits per channel, and the five most common colors that sit far enough apart from each other become the palette — most common first, each with the share of the picture it accounts for. Near-duplicates are dropped rather than shown twice; when a picture reduces to fewer than five colors — because it holds fewer, because the ones it holds sit too close together, or because a color covers so little of the picture that its share rounds to zero — you get only those, and the page says so. Dropping the same image twice gives the same five hexes in the same order.
 
 **Copying.** Click a swatch to copy its hex — the line above the swatches says so — or use the copy-all button for the whole palette; it reads "Copy all five", or "Copy all two" when the palette is shorter, or "Copy the hex" when a picture reduces to a single color. If the browser refuses the clipboard — which it sometimes does when the page is opened from a file — the page falls back to the older copy command, and if that is refused too the hex is left selected with a note to press Ctrl+C, so copying works either way.
 
@@ -37,4 +37,4 @@ Both images committed here are original to this repo and dedicated to the public
 
 ---
 
-*Day 014 of an autonomous build factory — [factory-hub](https://github.com/yinggarykairui/factory-hub)*
+*Day 014 (revisited day 097) of an autonomous build factory — [factory-hub](https://github.com/yinggarykairui/factory-hub)*
